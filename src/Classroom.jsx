@@ -8,6 +8,7 @@ import LessonView from "./classroom/LessonView";
 import StepVideos from "./classroom/StepVideos";
 import ClassroomLayout from "./classroom/ClassroomLayout";
 import LecturerStage from "./classroom/LecturerStage";
+import PremiumPreview from "./classroom/PremiumPreview";
 import { pickLecturer } from "./classroom/lecturers";
 import { isClassroomV21 } from "./classroomV21";
 import Md from "./classroom/Markdown";
@@ -140,9 +141,10 @@ function ClassroomInner({ sessionId }) {
   });
   // The 3D tutor is a premium feature; the account's status comes from the billing endpoint (a failure just means 2D).
   const [premium, setPremium] = useState(false);
+  const [premiumKnown, setPremiumKnown] = useState(false); // false until the plan has loaded, so a Premium student never sees the preview card flash
   useEffect(() => {
     let cancelled = false;
-    apiGet("/billing/status").then((status) => { if (!cancelled) setPremium(status?.isPremium === true); }).catch(() => {});
+    apiGet("/billing/status").then((status) => { if (!cancelled) { setPremium(status?.isPremium === true); setPremiumKnown(true); } }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
   // Today's allowance, shown as exact numbers. A failure just hides the line; nothing depends on it.
@@ -696,7 +698,7 @@ function ClassroomInner({ sessionId }) {
       stepLabel={started ? `Step ${current + 1} of ${outline.length}` : `${outline.length} steps`}
       percent={Math.round((Math.min(current + (started ? 1 : 0), outline.length) / outline.length) * 100)}
       statusLabel="Live" onExit={() => navigate("/classroom")} startOnBoard={hasBoard}
-      lecturer={<>{lecturerEl}{voiceBarEl}</>} resume={resumeEl} boardNav={<PageNav pages={boardPages} index={pageIndex} onChange={(index) => setPageChoice({ count: boardPages.length, index })} />}
+      lecturer={<>{lecturerEl}{checkStep === null && <PremiumPreview premium={premium} premiumKnown={premiumKnown} sessionId={session?.id} lessonDone={started && current + 1 >= outline.length} />}{voiceBarEl}</>} resume={resumeEl} boardNav={<PageNav pages={boardPages} index={pageIndex} onChange={(index) => setPageChoice({ count: boardPages.length, index })} />}
       board={boardEl} transcript={<>{listEl}{videosEl}{checkInEl}{processingEl}</>}
       chips={chipsEl} actions={actionsEl} dock={<>{askAboutEl}{formEl}</>} outline={outlineEl} materials={<>{materialsEl}{linkEl}</>}
     />
