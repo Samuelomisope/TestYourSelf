@@ -563,7 +563,7 @@ function ClassroomInner({ sessionId }) {
   </>;
   const checkInEl = <>
               {isClassroom && hasPlan && started && checkStep !== null && checkStep <= current && (
-                <CheckIn key={checkStep} sessionId={sessionId} stepIndex={checkStep} stepTitle={outline[checkStep]?.title} onScore={(celebrate) => { setCelebrating(celebrate); loadChecks(); }} onClose={() => setCheckStep(null)} />
+                <CheckIn key={checkStep} rememberNote={premiumKnown && premium} sessionId={sessionId} stepIndex={checkStep} stepTitle={outline[checkStep]?.title} onScore={(celebrate) => { setCelebrating(celebrate); loadChecks(); }} onClose={() => setCheckStep(null)} />
               )}
   </>;
   const processingEl = <>

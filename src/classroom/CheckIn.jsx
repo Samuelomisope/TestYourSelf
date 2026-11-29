@@ -3,6 +3,8 @@ import { Check, X } from "lucide-react";
 import { apiPost } from "../api";
 import { buildAnswers, canSubmit, checkErrorMessage, checkReducer, describeScore, initialCheck, isAnswered } from "./checkIn";
 import Markdown from "./Markdown";
+import { Link } from "react-router-dom";
+import { REMEMBER_NOTE } from "./learningData";
 
 const option = "flex w-full cursor-pointer items-start gap-3 rounded-xl border border-ink/10 px-3 py-2.5 text-left text-sm transition has-[:checked]:border-violet-500 has-[:checked]:bg-violet-500/10 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-violet-500";
 const button = "rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-violet-500 disabled:opacity-50";
@@ -43,7 +45,7 @@ function Question({ question, number, total, answer, onAnswer }) {
  * A short check at the end of a lesson step. Skippable: it never blocks the lesson. Answers are marked by the server
  * and revealed only after sending. `onScore(celebrate)` lets the tutor react.
  */
-export default function CheckIn({ sessionId, stepIndex, stepTitle, onScore, onClose }) {
+export default function CheckIn({ rememberNote = false, sessionId, stepIndex, stepTitle, onScore, onClose }) {
   const [state, dispatch] = useReducer(checkReducer, initialCheck);
   const alive = useRef(true);
   const heading = useRef(null);
@@ -124,6 +126,7 @@ export default function CheckIn({ sessionId, stepIndex, stepTitle, onScore, onCl
               </li>
             ))}
           </ol>
+          {rememberNote && <p className="mt-3 text-xs text-ink/55">{REMEMBER_NOTE} <Link to="/classroom/learning" className="font-semibold text-violet-600 underline dark:text-violet-400">My learning</Link></p>}
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={() => dispatch({ type: "retry" })} className={`${button} border border-ink/15`}>Try again</button>
             <button type="button" onClick={onClose} className={`${button} bg-violet-600 text-white hover:bg-violet-500`}>Done</button>
