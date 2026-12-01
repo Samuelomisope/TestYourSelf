@@ -1334,12 +1334,12 @@ function Chat() {
           </div>
 
           {/* Nav tabs */}
-          <div className="flex items-center justify-around border-t border-ink/5 px-2">
+          <div className="flex items-stretch border-t border-ink/5 px-1">
             {TAB_LINKS.map(tab => {
               const isActive = location.pathname === tab.href;
               return (
                 <Link key={tab.href} to={tab.href}
-                  className={`flex flex-col items-center py-2 px-4 border-b-2 transition text-xs gap-0.5 ${
+                  className={`flex flex-1 min-w-0 flex-col items-center py-3 px-1 border-b-2 transition text-xs gap-1 font-medium ${
                     isActive ? "border-violet-500 text-violet-400" : "border-transparent text-ink/30 hover:text-ink/60"
                   }`}>
                   <FontAwesomeIcon icon={tab.icon} className="w-4 h-4" />
