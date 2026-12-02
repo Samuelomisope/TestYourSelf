@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /marketplace/create
+Disallow: /unsubscribe
 
 Sitemap: https://unilib.com.ng/sitemap.xml
