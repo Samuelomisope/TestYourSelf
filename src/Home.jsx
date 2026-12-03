@@ -17,6 +17,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import AppTour from "./components/AppTour/AppTour";
 import ThemeToggle from "./components/ThemeToggle";
+import InstallPrompt from "./components/InstallPrompt";
 
 // ─── Shared Nav Links ──────────────────────────────────────────────
 const TAB_LINKS = [
@@ -483,6 +484,7 @@ const timeAgo = (dateStr) => {
 
       {/* PAGE CONTENT */}
       <main className="relative z-10 pt-28 px-4 pb-16 max-w-6xl mx-auto">
+        <InstallPrompt />
 
         {/* Welcome */}
         <div className="mb-6">
