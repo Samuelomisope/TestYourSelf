@@ -1,5 +1,7 @@
 // UniLib service worker: keeps the app installable and shows a friendly page when offline.
 // It never caches API calls, other websites, or HTML pages, so users always get the latest version.
+// Only caches this file created ("unilib-v…") are ever cleaned up. Students' offline library files live in
+// "ty-offline-files-v1" and must never be touched here.
 const VERSION = "unilib-v1";
 const STATIC = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
@@ -11,7 +13,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("unilib-v") && !k.startsWith(VERSION)).map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
