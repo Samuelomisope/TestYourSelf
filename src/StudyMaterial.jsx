@@ -16,6 +16,7 @@ import { faFile as farFile } from '@fortawesome/free-regular-svg-icons';
 import { UploadModal } from "./UploadModal";
 import { createNotification } from "./notifications";
 import { useOfflineDownload } from "./useOfflineDownload";
+import { useOnlineStatus } from "./useOnlineStatus";
 import PdfViewer from "./library/PdfViewer";
 import { rememberOpened } from "./library/lastOpened.js";
 import ShareButton from "./library/ShareButton";
@@ -336,6 +337,7 @@ function FileDetailModal({ file, user, onClose, onUpdated, onDownloadChange, ini
   const [resolvingUrl, setResolvingUrl] = useState(!file.signedUrl);
 
   const { downloaded, downloading, progress, error: downloadError, download, remove } = useOfflineDownload(file);
+  const online = useOnlineStatus();
 
   useEffect(() => {
     let createdBlobUrl = null;
@@ -453,7 +455,7 @@ function FileDetailModal({ file, user, onClose, onUpdated, onDownloadChange, ini
             {editMode ? "Edit File Info" : file.title}
           </h2>
           <div className="flex items-center gap-2 shrink-0">
-            {isOwner && !editMode && (
+            {online && isOwner && !editMode && (
               <Button variant="secondary" size="sm" onClick={() => setEditMode(true)}>
                 Edit
               </Button>
@@ -527,34 +529,39 @@ function FileDetailModal({ file, user, onClose, onUpdated, onDownloadChange, ini
     {canViewInApp(file.fileType)
       ? <Button className="flex-1" onClick={() => setShowViewer(true)}>Open</Button>
       : <Button className="flex-1" href={resolvedUrl} target="_blank" rel="noopener noreferrer">Open</Button>}
-    <Button variant="secondary" className="flex-1" onClick={saveToDevice} loading={savingToDevice}>{savingToDevice ? "Preparing…" : "Download"}</Button>
+    {online && <Button variant="secondary" className="flex-1" onClick={saveToDevice} loading={savingToDevice}>{savingToDevice ? "Preparing…" : "Download"}</Button>}
   </div>
 )}
 
 {saveToDeviceError && <p role="alert" className="mb-2 text-xs text-pink-400">{saveToDeviceError}</p>}
-<div className="mb-3 flex gap-2"><ShareButton file={file} /></div>
+{!online && (
+  <p className="mb-3 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-400" role="status">
+    You're offline. You can open this saved file. Download, Share, Test me and Ask AI need internet.
+  </p>
+)}
+{online && <div className="mb-3 flex gap-2"><ShareButton file={file} /></div>}
 {showViewer && resolvedUrl && (
-  <PdfViewer url={resolvedUrl} title={file.title} initialPage={initialPage} onPage={rememberPage} onClose={() => setShowViewer(false)} onDownload={saveToDevice}
+  <PdfViewer url={resolvedUrl} title={file.title} initialPage={initialPage} onPage={rememberPage} onClose={() => setShowViewer(false)} onDownload={online ? saveToDevice : undefined}
     onFallback={() => { setShowViewer(false); window.open(resolvedUrl, "_blank", "noopener,noreferrer"); }} />
 )}
 
-{!resolvingUrl && resolvedUrl && getMimeFileType(file.fileType) === "pdf" && (
+{online && !resolvingUrl && resolvedUrl && getMimeFileType(file.fileType) === "pdf" && (
   <Button variant="secondary" block className="mb-3" onClick={() => navigate("/ai", { state: { openTool: "quiz", material: file } })}>
     Test me on this
   </Button>
 )}
 
-{file.isPastQuestion && !resolvingUrl && resolvedUrl && getMimeFileType(file.fileType) === "pdf" && (
+{online && file.isPastQuestion && !resolvingUrl && resolvedUrl && getMimeFileType(file.fileType) === "pdf" && (
   <Button variant="secondary" block className="mb-3" onClick={() => navigate("/practice", { state: { material: file } })}>
     Practise this paper (timed)
   </Button>
 )}
 
-{!resolvingUrl && resolvedUrl && getMimeFileType(file.fileType) === "pdf" && (
+{online && !resolvingUrl && resolvedUrl && getMimeFileType(file.fileType) === "pdf" && (
   <AskAIButton fileUrl={resolvedUrl} fileName={file.title} onClose={onClose} />
 )}
 
-{!isOwner && <ReportForm send={(reason, note) => apiPost(`/study-material/${file.id}/report`, { reason, note })} />}
+{online && !isOwner && <ReportForm send={(reason, note) => apiPost(`/study-material/${file.id}/report`, { reason, note })} />}
 
               {/* ── Offline save / remove ── */}
               {downloadError && <p className="text-pink-400 text-xs mb-2">{downloadError}</p>}
@@ -1325,7 +1332,7 @@ const res = await fetch(
   // Default Level/Semester filters to the user's own, once, on first load —
   // gets them straight to their own materials with zero taps.
   useEffect(() => {
-    if (!user || courseIdParam) return;
+    if (!user || courseIdParam || user.offlineMode) return;
     if (user.level && LEVEL_ORDER.includes(String(user.level))) {
       setLevelFilter(String(user.level));
     }
@@ -1547,7 +1554,7 @@ const rosterFaculties = useMemo(
           </div>
         )}
 
-        {!universitySlugParam ? (
+        {!universitySlugParam && isOnline ? (
           <UniversityPicker universities={universitiesList} />
         ) : (
           <>
@@ -1693,7 +1700,7 @@ const rosterFaculties = useMemo(
                 Only schools that actually have matching files are shown; empty
                 schools with zero materials don't render (see note on the roster
                 fallback removal in the grouping logic). */}
-            {!loading && courseIdParam && filtered.length > 0 && (
+            {!loading && (courseIdParam || !isOnline || showDownloadedOnly) && filtered.length > 0 && (
               <section className="mb-6 overflow-hidden rounded-2xl border border-ink/10 bg-white/[0.02]" aria-label="Course materials">
                 {filtered.map((file) => (
                   <FileRow
@@ -1707,7 +1714,7 @@ const rosterFaculties = useMemo(
               </section>
             )}
 
-            {!loading && !courseIdParam && filtered.length > 0 && (viewMode === "hierarchy" || !isSearching) && viewMode !== "grid" && (
+            {!loading && !courseIdParam && isOnline && !showDownloadedOnly && filtered.length > 0 && (viewMode === "hierarchy" || !isSearching) && viewMode !== "grid" && (
               <div className="flex flex-col gap-4">
                 {rosterFaculties.map((f, i) => (
                   <FacultyBlock

@@ -97,7 +97,7 @@ export default function PdfViewer({ url, title, onClose, onFallback, onDownload,
         <button onClick={onClose} className="min-h-10 rounded-lg px-3 text-sm text-ink/70 hover:bg-white/5">← Back</button>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{title}</p>
         {state.status === "ready" && <span className="text-xs text-ink/50" aria-live="polite">Page {state.current} of {state.total}</span>}
-        <button onClick={onDownload} className="min-h-10 rounded-lg border border-violet-500/30 px-3 text-sm text-violet-400 hover:bg-violet-500/10">Download</button>
+        {onDownload && <button onClick={onDownload} className="min-h-10 rounded-lg border border-violet-500/30 px-3 text-sm text-violet-400 hover:bg-violet-500/10">Download</button>}
       </div>
       <div ref={hostRef} className="flex-1 overflow-y-auto bg-ink/5 px-2 py-2">
         {state.status === "loading" && <p className="py-16 text-center text-sm text-ink/50">Loading document…</p>}

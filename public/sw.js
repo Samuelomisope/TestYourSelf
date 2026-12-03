@@ -5,6 +5,7 @@
 const VERSION = "unilib-v1";
 const STATIC = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
+const SHELL_URL = "/__app-shell"; // the app's own page, kept so UniLib can open with no internet
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(STATIC).then((c) => c.addAll([OFFLINE_URL, "/icon-192.png"])));
@@ -24,8 +25,20 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return; // API and third parties go straight to the network
 
   // Page loads: network first, offline page if the network is down.
+  // Offline, the app opens from its saved page so students can still reach their offline library files.
   if (req.mode === "navigate") {
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const type = res.headers.get("content-type") || "";
+          if (res.ok && type.includes("text/html")) {
+            const copy = res.clone();
+            caches.open(STATIC).then((c) => c.put(SHELL_URL, copy));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(SHELL_URL)) || caches.match(OFFLINE_URL))
+    );
     return;
   }
 
@@ -33,7 +46,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
       caches.open(STATIC).then(async (cache) => {
-        const hit = await cache.match(req);
+        const hit = await cache.match(req, { ignoreVary: true });
         if (hit) return hit;
         const res = await fetch(req);
         if (res.ok) cache.put(req, res.clone());
@@ -41,4 +54,28 @@ self.addEventListener("fetch", (event) => {
       })
     );
   }
+});
+
+// The page sends the list of app files it has loaded so they are kept for offline use, even on the very first
+// visit (before this worker was in control of the page).
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type !== "CACHE_URLS" || !Array.isArray(data.urls)) return;
+  event.waitUntil(
+    caches.open(STATIC).then((cache) =>
+      Promise.all(
+        data.urls.map(async (u) => {
+          try {
+            const url = new URL(u, self.location.origin);
+            if (url.origin !== self.location.origin || !url.pathname.startsWith("/assets/")) return;
+            if (await cache.match(url.href, { ignoreVary: true })) return;
+            const res = await fetch(url.href);
+            if (res.ok) await cache.put(url.href, res);
+          } catch {
+            /* best effort */
+          }
+        })
+      )
+    )
+  );
 });
