@@ -23,6 +23,7 @@ import { NewBadge, NewDot } from "./onboarding/NewBadge";
 import HelpMenu from "./onboarding/HelpMenu";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+import InstallPrompt from "./components/InstallPrompt";
 
 // ─── Shared Nav Links ──────────────────────────────────────────────
 
@@ -438,6 +439,7 @@ useEffect(() => {
 
       {/* PAGE CONTENT */}
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-28">
+        <InstallPrompt />
 
         <div className="mb-6">
           <h2 className="text-2xl font-bold tracking-tight">{greeting()}, {user?.displayName?.split(" ")[0] || "there"}</h2>

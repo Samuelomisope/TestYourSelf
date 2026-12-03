@@ -64,6 +64,7 @@ function Login() {
 
   return (
     <div className="min-h-screen bg-bg text-ink flex items-center justify-center px-4 py-12 relative overflow-hidden">
+      <link rel="canonical" href="https://unilib.com.ng/" />
 
 
       <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6">
