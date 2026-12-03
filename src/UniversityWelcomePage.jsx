@@ -3,6 +3,8 @@ import { useParams, Link, useSearchParams } from "react-router-dom";
 
 import { getUniversityBySlug, getUniversityNews } from "./api";
 import Navbar from "./Navbar";
+import PublicHeader from "./components/PublicHeader";
+import { useAuth } from "./useAuth";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCamera } from "@fortawesome/free-solid-svg-icons";
@@ -152,6 +154,7 @@ export default function UniversityWelcomePage() {
 
   const [university, setUniversity] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
   const [notFound, setNotFound] = useState(false);
   const [news, setNews] = useState([]);
   const [heroIndex, setHeroIndex] = useState(0);
@@ -237,7 +240,7 @@ useEffect(() => {
   if (loading) {
     return (
       <>
-        <Navbar />
+        {user ? <Navbar /> : <PublicHeader />}
 
         <main className="mx-auto max-w-[960px] px-6 pb-24 pt-32 text-ink">
           <p className="text-ink/30">
@@ -252,7 +255,7 @@ useEffect(() => {
   if (notFound || !university) {
     return (
       <>
-        <Navbar />
+        {user ? <Navbar /> : <PublicHeader />}
 
         <main className="mx-auto max-w-[960px] px-6 pb-24 pt-32">
           <p className="text-ink/60">
@@ -265,6 +268,20 @@ useEffect(() => {
   }
 
   const coreValues = parseCoreValues(university.coreValues);
+  const seoTitle = `${university.name} study materials, past questions and AI tutor | UniLib`;
+  const seoDescription = (
+    university.tagline ||
+    `Browse ${university.name} course materials by school, department and level, practise past questions and study with an AI tutor on UniLib.`
+  ).slice(0, 160);
+  const seoUrl = `https://unilib.com.ng/schools/${university.slug}`;
+  const seoJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollegeOrUniversity",
+    name: university.name,
+    url: seoUrl,
+    ...(university.establishedYear ? { foundingDate: String(university.establishedYear) } : {}),
+    ...(university.sourceUrl ? { sameAs: [university.sourceUrl] } : {}),
+  };
 
   const hasSchoolWebsites = university.schools?.some(
     (school) => school.admissionRequirement
@@ -272,8 +289,16 @@ useEffect(() => {
 
   return (
     <>
+      <title>{seoTitle}</title>
+      <meta name="description" content={seoDescription} />
+      <meta name="robots" content="index, follow" />
+      <link rel="canonical" href={seoUrl} />
+      <meta property="og:title" content={seoTitle} />
+      <meta property="og:description" content={seoDescription} />
+      <meta property="og:url" content={seoUrl} />
+      <script type="application/ld+json">{JSON.stringify(seoJsonLd)}</script>
       {/* Navbar */}
-      <Navbar />
+      {user ? <Navbar /> : <PublicHeader />}
 
       <main className="mx-auto max-w-[960px] px-6 pb-24 pt-32 text-ink">
       {/* Hero */}
