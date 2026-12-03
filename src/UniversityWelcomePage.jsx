@@ -255,6 +255,7 @@ useEffect(() => {
   if (notFound || !university) {
     return (
       <>
+        <meta name="robots" content="noindex" />
         {user ? <Navbar /> : <PublicHeader />}
 
         <main className="mx-auto max-w-[960px] px-6 pb-24 pt-32">
@@ -380,6 +381,46 @@ useEffect(() => {
             </span>
           </Link>
         </div>
+
+        {/* What students find on UniLib (plain text, so search engines can read it) */}
+        <section className="mb-[72px]">
+          <p className="mb-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-ink/30 after:h-px after:flex-1 after:bg-ink/10">
+            Study at {university.name} with UniLib
+          </p>
+
+          <h2 className="mb-3 font-serif text-2xl text-ink">
+            Course materials and past questions for {university.name} students
+          </h2>
+          <p className="mb-5 max-w-[680px] leading-relaxed text-ink/70">
+            UniLib is a study platform built for Nigerian university students. For{" "}
+            {university.name}, materials are organised by school, department,
+            programme and level, so you can go straight to your own courses
+            instead of searching through group chats.
+          </p>
+
+          <ul className="mb-8 max-w-[680px] list-disc space-y-2 pl-5 leading-relaxed text-ink/70">
+            <li>Open lecture notes and course materials in the app, or save them for offline reading.</li>
+            <li>Practise past questions in timed sessions to test yourself before exams.</li>
+            <li>Ask the AI tutor to explain a topic in your course, step by step.</li>
+            <li>Make flashcards and a study plan for the semester.</li>
+          </ul>
+
+          {university.schools?.length > 0 && (
+            <>
+              <h3 className="mb-3 text-lg font-medium text-ink">
+                Schools covered at {university.name}
+              </h3>
+              <ul className="grid max-w-[680px] grid-cols-2 gap-x-6 gap-y-2 text-ink/70 max-[720px]:grid-cols-1">
+                {university.schools.map((school) => (
+                  <li key={school.id}>
+                    {school.name}
+                    {school.code ? ` (${school.code})` : ""}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
 
         {/* Vision & Mission */}
         {(university.vision || university.mission) && (
