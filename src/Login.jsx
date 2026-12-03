@@ -63,6 +63,7 @@ function Login() {
 
   return (
     <div className="min-h-screen bg-bg text-ink flex items-center justify-center px-4 py-12 relative overflow-hidden">
+      <link rel="canonical" href="https://unilib.com.ng/" />
 
       {/* Ambient orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">

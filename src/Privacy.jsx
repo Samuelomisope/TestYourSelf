@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "./useAuth";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 
@@ -15,8 +16,12 @@ const Section = ({ title, children }) => (
 );
 
 function Privacy() {
+  const { user } = useAuth();
   return (
     <div className="min-h-screen bg-bg text-ink">
+      <title>Privacy Policy | UniLib</title>
+      <meta name="description" content="How UniLib collects, uses and protects your information." />
+      <link rel="canonical" href="https://unilib.com.ng/privacy" />
 
       {/* Ambient orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -27,7 +32,7 @@ function Privacy() {
       {/* Header */}
       <header className="fixed top-0 left-0 w-full z-40 bg-bg/80 backdrop-blur-md border-b border-ink/5">
         <div className="max-w-3xl mx-auto flex items-center gap-3 px-4 py-3">
-          <Link to="/home" className="text-ink/40 hover:text-violet-400 transition">
+          <Link to={user ? "/home" : "/"} className="text-ink/40 hover:text-violet-400 transition">
             <FontAwesomeIcon icon={faChevronDown} className="rotate-90" />
           </Link>
           <h1 className="text-lg font-black tracking-tight">
