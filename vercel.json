@@ -1,8 +1,15 @@
 {
   "rewrites": [
-    { "source": "/((?!sitemap.xml|robots.txt|og-image.png|favicon.png).*)", "destination": "/index.html" }
+    { "source": "/((?!sitemap.xml|robots.txt|og-image.png|favicon.png|manifest.webmanifest|sw.js|offline.html|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|tutors/.*).*)", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

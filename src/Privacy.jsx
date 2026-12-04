@@ -3,7 +3,7 @@ import { useAuth } from "./useAuth";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 
-const LAST_UPDATED = "August 1, 2026";
+const LAST_UPDATED = "November 25, 2026";
 const APP_NAME = "UniLib";
 const CONTACT_EMAIL = "unilibng@gmail.com";
 const APP_URL = "https://unilib.com.ng";
@@ -23,14 +23,9 @@ function Privacy() {
       <meta name="description" content="How UniLib collects, uses and protects your information." />
       <link rel="canonical" href="https://unilib.com.ng/privacy" />
 
-      {/* Ambient orbs */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-32 -left-20 w-96 h-96 bg-violet-600 rounded-full opacity-10 blur-[100px]" />
-        <div className="absolute bottom-0 right-0 w-72 h-72 bg-emerald-500 rounded-full opacity-[0.06] blur-[100px]" />
-      </div>
 
       {/* Header */}
-      <header className="fixed top-0 left-0 w-full z-40 bg-bg/80 backdrop-blur-md border-b border-ink/5">
+      <header className="fixed top-0 left-0 w-full z-40 bg-bg border-b border-ink/5">
         <div className="max-w-3xl mx-auto flex items-center gap-3 px-4 py-3">
           <Link to={user ? "/home" : "/"} className="text-ink/40 hover:text-violet-400 transition">
             <FontAwesomeIcon icon={faChevronDown} className="rotate-90" />
@@ -69,7 +64,7 @@ function Privacy() {
               { label: "Account information", desc: "Your name, email address, and profile photo when you sign up via Google or email." },
               { label: "Study materials", desc: "Files you upload (PDFs, videos, documents) and metadata like title, course name, and university." },
               { label: "Google Drive access", desc: "If you choose to import files from Google Drive, we request access only to files you explicitly select through the Google Picker. We cannot access any other files in your Drive." },
-              { label: "Usage data", desc: "Basic interaction data such as pages visited and features used, to help us improve the product." },
+              { label: "Usage data", desc: "Basic interaction data to help us improve the product. Each day we count which section you open (for example Flashcards or the Library) so we can see which parts of UniLib are used most. We record only the section name, not the pages you view or what you do inside them." },
             ].map((item) => (
               <li key={item.label} className="flex gap-2">
                 <span className="text-violet-400 mt-0.5">→</span>
@@ -134,6 +129,7 @@ function Privacy() {
               "Firebase (Google) — for authentication and database storage.",
               "Render — for backend hosting.",
               "Vercel — for frontend hosting.",
+              "YouTube (Google) — only when you choose to play a lesson video in the AI Classroom. The video loads from YouTube, which may receive your IP address and device details. Nothing loads from YouTube until you tap play.",
               "When required by law.",
             ].map((item) => (
               <li key={item} className="flex gap-2">

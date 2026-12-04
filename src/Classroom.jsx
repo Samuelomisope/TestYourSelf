@@ -5,6 +5,7 @@ import Navbar from "./Navbar";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPostForm, apiPut } from "./api";
 import Dialog from "./classroom/Dialog";
 import LessonView from "./classroom/LessonView";
+import StepVideos from "./classroom/StepVideos";
 import Md from "./classroom/Markdown";
 import OutlinePanel from "./classroom/OutlinePanel";
 import BoardPanel from "./classroom/BoardPanel";
@@ -26,7 +27,9 @@ import TutorStage from "./classroom/TutorStage";
 import useRendererChoice from "./classroom/useRendererChoice";
 import { tutorState } from "./classroom/tutorState";
 import ErrorNotice from "./classroom/QuotaNotice";
+import { usageLine, usageWarning } from "./classroom/usage";
 import { browserStorage, loadVoicePrefs, saveVoicePrefs } from "./classroom/voicePrefs";
+import Button from "./ui/Button";
 import { DOC_STATUS, MODE_LABEL, currentStep, describeError, readObjectives, readOutline, shouldKeepRequestKey, sleep, isScan, pickDocuments, truncationNote } from "./classroom/classroomUtils";
 
 const card = "rounded-2xl border border-ink/10 bg-bg-elevated p-5 shadow-sm";
@@ -46,7 +49,7 @@ function RenameForm({ initial, onSave, onCancel }) {
       <input id="rename-input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} className="mt-3 w-full rounded-xl border border-ink/10 bg-bg px-4 py-3 outline-none focus:border-violet-500" />
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" onClick={onCancel} className={secondary}>Cancel</button>
-        <button disabled={!title.trim()} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save</button>
+        <Button type="submit" disabled={!title.trim()}>Save</Button>
       </div>
     </form>
   );
@@ -115,10 +118,13 @@ function ClassroomInner({ sessionId }) {
   const pagesRef = useRef([]);
   const playingTurn = useRef(null);
   const seenReply = useRef(undefined); // undefined until the lesson has loaded, so opening a lesson never starts speaking
+  // Whether the tutor may use the server voice; filled in below once the account and the tutor view are known.
+  const serverVoiceRef = useRef(null);
   const voice = useLessonVoice({
     rate: voicePrefs.rate,
     voiceName: voicePrefs.voiceName,
     gender: session?.tutorVoice,
+    serverVoiceRef,
   });
   // Dictation fills the question box (the student reads it and presses Send); starting it silences the tutor.
   const speechInput = useSpeechInput({
@@ -132,7 +138,23 @@ function ClassroomInner({ sessionId }) {
     apiGet("/billing/status").then((status) => { if (!cancelled) setPremium(status?.isPremium === true); }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
+  // Today's allowance, shown as exact numbers. A failure just hides the line; nothing depends on it.
+  const [usage, setUsage] = useState(null);
+  const loadUsage = useCallback(() => {
+    apiGet("/classroom/usage").then((value) => { if (alive.current) setUsage(value); }).catch(() => {});
+  }, []);
+  useEffect(() => { const timer = window.setTimeout(loadUsage, 0); return () => window.clearTimeout(timer); }, [loadUsage]);
+  useEffect(() => { if (error) { const timer = window.setTimeout(loadUsage, 0); return () => window.clearTimeout(timer); } return undefined; }, [error, loadUsage]);
   const renderer = useRendererChoice({ premium, preference: voicePrefs.tutorView });
+  // The server voice is for the 3D tutor: Premium or admin, the allowance switched on and not used up, and the 3D tutor showing.
+  const speechLeft = usage?.speech ? usage.speech.remainingChars > 0 : false;
+  useEffect(() => {
+    serverVoiceRef.current = {
+      enabled: premium && renderer.mode === "3d" && voicePrefs.showTutor && speechLeft,
+      sessionId: session?.id,
+      voice: session?.tutorVoice === "MALE" ? "male" : "female",
+    };
+  }, [premium, renderer.mode, voicePrefs.showTutor, speechLeft, session?.id, session?.tutorVoice]);
   function changeVoicePrefs(patch) {
     setVoicePrefs((current) => { const next = { ...current, ...patch }; saveVoicePrefs(browserStorage(), next); return next; });
   }
@@ -248,7 +270,7 @@ function ClassroomInner({ sessionId }) {
       });
       const result = await waitForReply(first);
       const status = result?.request?.status;
-      if (status === "COMPLETED") { pendingSend.current = null; await refreshLesson(); scrollToEnd(); return true; }
+      if (status === "COMPLETED") { pendingSend.current = null; await refreshLesson(); loadUsage(); scrollToEnd(); return true; }
       if (status === "FAILED") {
         pendingSend.current = null; await refreshLesson();
         setError("The tutor couldn't answer that. Please try again.");
@@ -463,13 +485,14 @@ function ClassroomInner({ sessionId }) {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600 dark:text-violet-400">UniLib learning</p>
           <h1 className="mt-2 text-3xl font-black">AI Classroom</h1>
           <p className="mt-2 max-w-xl text-sm text-ink/55">Start a guided lesson, attach your notes, and return to saved lessons whenever you’re ready.</p>
+          {usageLine(usage) && <p className="mt-2 text-sm text-ink/70">{usageLine(usage)}{usageWarning(usage) && <span className="ml-2 font-semibold text-amber-600 dark:text-amber-400">· {usageWarning(usage)}</span>}</p>}
           <Link to="/classroom/learning" className="mt-3 inline-block text-sm font-semibold text-violet-600 dark:text-violet-400">My learning and progress →</Link>
         </header>
         <ResumeNudge />
         <section className={`${card} mb-8`} aria-labelledby="new-lesson">
           <h2 id="new-lesson" className="mb-4 text-lg font-bold">Start a lesson</h2>
           <SetupWizard onCreate={createSession} busy={busy} />
-          <ErrorNotice error={error} premium={premium} />
+          <ErrorNotice error={error} premium={premium} usage={usage} />
         </section>
         <section>
           <h2 className="mb-3 text-lg font-bold">Your lessons</h2>
@@ -489,7 +512,7 @@ function ClassroomInner({ sessionId }) {
               ))}
             </div>
           ) : <div className={card}><p className="text-sm text-ink/55">No saved lessons yet. Start with a topic above.</p></div>}
-          {!sessions.length && !loading && <ErrorNotice error={error} premium={premium} />}
+          {!sessions.length && !loading && <ErrorNotice error={error} premium={premium} usage={usage} />}
         </section>
       </> : <>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -503,7 +526,7 @@ function ClassroomInner({ sessionId }) {
             <button onClick={() => setDialog("delete")} disabled={busy || !session} className="rounded-lg border border-red-500/20 px-3 py-2 text-sm text-red-600 transition hover:bg-red-500/5 disabled:opacity-50 dark:text-red-400">Delete lesson</button>
           </div>
         </div>
-        <ErrorNotice error={error} premium={premium} />
+        <ErrorNotice error={error} premium={premium} usage={usage} />
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
           {isClassroom && (
@@ -543,7 +566,7 @@ function ClassroomInner({ sessionId }) {
               {voice.supported && isClassroom && started && replyEvents.length > 0 && (
                 <VoiceBar
                   state={tutorState({ sending, listening: speechInput.listening, celebrating, playerStatus: voice.player.status, speaking: voice.speaking })}
-                  status={voice.player.status} caption={caption} error={voice.error} canListen={!sending}
+                  status={voice.player.status} caption={caption} error={voice.error || voice.voiceNote} canListen={!sending}
                   rate={voicePrefs.rate} onRate={(rate) => changeVoicePrefs({ rate })}
                   voices={voice.voices} voice={voice.voice} voiceName={voicePrefs.voiceName} onVoice={(voiceName) => changeVoicePrefs({ voiceName })}
                   autoSpeak={voicePrefs.autoSpeak} onAutoSpeak={(autoSpeak) => changeVoicePrefs({ autoSpeak })}
@@ -575,14 +598,17 @@ function ClassroomInner({ sessionId }) {
                 )}
               </div>
               {isClassroom && hasPlan && started && (
-                <div className="mb-3">
-                  <button onClick={() => sendTurn(atLastStep ? "Recap and wrap up the lesson." : "Continue to the next step.", "CONTINUE")} disabled={sending} className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50">
+                <div className="mb-3 flex flex-wrap gap-2">
+                  <Button onClick={() => sendTurn(atLastStep ? "Recap and wrap up the lesson." : "Continue to the next step.", "CONTINUE")} disabled={sending}>
                     {atLastStep ? "Recap and finish" : "Continue to next step"}
-                  </button>
-                  <button type="button" onClick={() => setCheckStep(current)} disabled={sending || checkStep === current} className="ml-2 rounded-xl border border-violet-500/40 px-4 py-2 text-sm font-semibold text-violet-800 transition hover:bg-violet-500/10 disabled:opacity-50 dark:text-violet-200">
+                  </Button>
+                  <Button variant="secondary" onClick={() => setCheckStep(current)} disabled={sending || checkStep === current}>
                     Check my understanding
-                  </button>
+                  </Button>
                 </div>
+              )}
+              {isClassroom && hasPlan && started && (
+                <StepVideos key={current} sessionId={sessionId} stepIndex={current} stepTitle={outline[current]?.title} />
               )}
               {isClassroom && hasPlan && started && checkStep !== null && checkStep <= current && (
                 <CheckIn key={checkStep} sessionId={sessionId} stepIndex={checkStep} stepTitle={outline[checkStep]?.title} onScore={(celebrate) => { setCelebrating(celebrate); loadChecks(); }} onClose={() => setCheckStep(null)} />
@@ -607,7 +633,7 @@ function ClassroomInner({ sessionId }) {
                     {speechInput.listening ? <Square aria-hidden="true" className="h-4 w-4" /> : <Mic aria-hidden="true" className="h-5 w-5" />}
                   </button>
                 )}
-                <button disabled={sending || !question.trim()} className="rounded-xl bg-violet-600 px-5 font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50">{sending ? "…" : "Send"}</button>
+                <Button type="submit" disabled={sending || !question.trim()}>{sending ? "…" : "Send"}</Button>
               </form>
               {speechInput.listening && <p role="status" className="mt-2 text-xs text-ink/60">Listening{speechInput.interim ? `: ${speechInput.interim}` : "…"}</p>}
               {speechInput.error && <p role="alert" className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">{speechInput.error}</p>}

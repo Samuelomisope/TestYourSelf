@@ -6,6 +6,7 @@ import {
   deleteOfflineMaterial,
   getOfflineBlobUrl,
 } from "./offlineStorage";
+import { warmOfflineViewer } from "./offlineWarmup";
 
 /**
  * Tracks and controls offline-download state for a single study material.
@@ -37,6 +38,7 @@ const download = useCallback(async () => {
   try {
     await downloadMaterial(file, setProgress);
     setDownloaded(true);
+    warmOfflineViewer();
   } catch (err) {
     console.error(err);
     setError("Download failed. Try again.");
