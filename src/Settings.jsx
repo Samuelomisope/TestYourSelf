@@ -10,6 +10,7 @@ import Button from "./ui/Button.jsx";
 import Card from "./ui/Card.jsx";
 import { useOnboarding } from "./onboarding/context";
 import { useConfirm, notify } from "./ui/feedbackContext.js";
+import { pushSupported, needsHomeScreenInstall, currentSubscription, enablePush, disablePush, getPushPrefs, setPushPrefs, sendTestPush } from "./pushNotifications.js";
 import { browserStorage, loadVoicePrefs, saveVoicePrefs } from "./classroom/voicePrefs.js";
 
 const THEMES = [
@@ -74,6 +75,55 @@ export default function Settings() {
     return () => { cancelled = true; };
   }, []);
 
+  const [push, setPush] = useState({ ready: false, on: false, available: true, prefs: null, busy: false });
+  const pushOk = pushSupported() && !needsHomeScreenInstall();
+  useEffect(() => {
+    if (!pushSupported()) return;
+    let cancelled = false;
+    (async () => {
+      const sub = await currentSubscription();
+      const granted = typeof Notification !== "undefined" && Notification.permission === "granted";
+      const prefs = sub && granted ? await getPushPrefs().catch(() => null) : null;
+      if (!cancelled) setPush((p) => ({ ...p, ready: true, on: !!sub && granted, prefs }));
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  async function togglePush() {
+    if (push.busy) return;
+    setPush((p) => ({ ...p, busy: true }));
+    try {
+      if (push.on) {
+        await disablePush();
+        setPush((p) => ({ ...p, on: false, busy: false }));
+        notify.success("Phone notifications are off on this device.");
+        return;
+      }
+      const result = await enablePush();
+      if (result === "on") {
+        const prefs = await getPushPrefs().catch(() => null);
+        setPush((p) => ({ ...p, on: true, prefs, busy: false }));
+        notify.success("Phone notifications are on.");
+        sendTestPush().catch(() => {});
+      } else {
+        setPush((p) => ({ ...p, busy: false, available: result !== "unavailable" }));
+        notify.error(result === "denied" ? "Notifications are blocked. Allow them for UniLib in your browser or phone settings, then try again." : "Notifications are not available right now.");
+      }
+    } catch {
+      setPush((p) => ({ ...p, busy: false }));
+      notify.error("Could not change that setting. Please try again.");
+    }
+  }
+
+  async function changePushPref(key) {
+    const next = !push.prefs[key];
+    setPush((p) => ({ ...p, prefs: { ...p.prefs, [key]: next } }));
+    try { await setPushPrefs({ [key]: next }); } catch {
+      setPush((p) => ({ ...p, prefs: { ...p.prefs, [key]: !next } }));
+      notify.error("Could not change that setting. Please try again.");
+    }
+  }
+
   const premium = billing?.isPremium === true;
   const reminders = profile ? profile.emailReminders !== false : true;
   const premiumUntil = useMemo(() => (billing?.premiumUntil ? new Date(billing.premiumUntil).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : ""), [billing]);
@@ -136,6 +186,26 @@ export default function Settings() {
             <Row label="Study reminder emails" hint="One a day at 6pm, only when you have plan tasks or flashcards waiting." labelId="reminders-label">
               <Switch checked={reminders} onChange={toggleReminders} labelledBy="reminders-label" disabled={!profile} />
             </Row>
+            {pushSupported() && (
+              <>
+                <Row label="Phone notifications" hint={needsHomeScreenInstall() ? "On iPhone, first tap Share, then Add to Home Screen, and open UniLib from there." : "Reminders on this device, even when UniLib is closed. Never during the night."} labelId="push-label">
+                  <Switch checked={push.on} onChange={togglePush} labelledBy="push-label" disabled={!push.ready || push.busy || !pushOk || !push.available} />
+                </Row>
+                {push.on && push.prefs && (
+                  <>
+                    <Row label="Study plan and flashcards" hint="One reminder a day when something is waiting." labelId="push-study-label">
+                      <Switch checked={push.prefs.studyReminders} onChange={() => changePushPref("studyReminders")} labelledBy="push-study-label" />
+                    </Row>
+                    <Row label="Unfinished Classroom lessons" labelId="push-class-label">
+                      <Switch checked={push.prefs.classroomReminders} onChange={() => changePushPref("classroomReminders")} labelledBy="push-class-label" />
+                    </Row>
+                    <Row label="UniLib announcements" labelId="push-ann-label">
+                      <Switch checked={push.prefs.announcements} onChange={() => changePushPref("announcements")} labelledBy="push-ann-label" />
+                    </Row>
+                  </>
+                )}
+              </>
+            )}
           </Section>
 
           <Section id="classroom" title="AI Classroom">
