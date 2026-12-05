@@ -44,8 +44,21 @@ export function pickVoice(voices, { name = "", gender = "" } = {}) {
   return list.map((voice) => ({ voice, value: score(voice) })).filter((e) => e.value >= 0).sort((a, b) => b.value - a.value)[0]?.voice ?? null;
 }
 
-export const RATES = [0.75, 1, 1.25, 1.5];
+export const RATES = [0.75, 0.9, 1, 1.25, 1.5];
+export const SENTENCE_PAUSE_MS = 280;
+
+/**
+ * Browsers cannot tell us a voice's gender, and many Android phones name their voices only by language, so the "male"
+ * lecturer can end up with a woman's voice. When the voice we got is not recognisably male, lower its pitch so the
+ * lecturer still sounds like a man; a voice that is recognisably the right gender is left alone.
+ */
+export function voicePitch(voice, gender) {
+  if (gender === "MALE" && guessGender(voice?.name) !== "MALE") return 0.7;
+  if (gender === "FEMALE" && guessGender(voice?.name) === "MALE") return 1.2;
+  return 1;
+}
 export const clampRate = (rate) => (Number.isFinite(rate) ? Math.min(Math.max(rate, 0.5), 2) : 1);
+export const clampPitch = (pitch) => (Number.isFinite(pitch) ? Math.min(Math.max(pitch, 0.5), 1.5) : 1);
 
 export function createBrowserSpeech(env = globalThis) {
   const synth = env.speechSynthesis;
@@ -71,8 +84,11 @@ export function createBrowserSpeech(env = globalThis) {
     let state = "speaking";
     let token = 0;
     let started = false;
+    let gap = null; // the short silence between two sentences, so the voice does not run them together
+    const clearGap = () => { if (gap !== null) { clearTimeout(gap); gap = null; } };
     const finish = (result) => {
       if (state === "finished") return;
+      clearGap();
       state = "finished";
       if (active === handle) active = null;
       resolveDone(result);
@@ -83,9 +99,14 @@ export function createBrowserSpeech(env = globalThis) {
       const utterance = new Utterance(chunks[index]);
       if (options.voice) { utterance.voice = options.voice; utterance.lang = options.voice.lang; }
       utterance.rate = clampRate(options.rate);
+      if (options.pitch !== undefined) utterance.pitch = clampPitch(options.pitch);
       utterance.onstart = () => { if (token === mine && !started) { started = true; options.onStart?.(); } };
       utterance.onboundary = (event) => { if (token === mine) options.onBoundary?.({ charIndex: offsets[index] + (event?.charIndex ?? 0), chunk: index }); };
-      utterance.onend = () => { if (token === mine && state === "speaking") { index += 1; playChunk(); } };
+      utterance.onend = () => {
+        if (token !== mine || state !== "speaking") return;
+        index += 1;
+        if (options.pauseMs > 0 && index < chunks.length) { gap = setTimeout(() => { gap = null; if (state === "speaking") playChunk(); }, options.pauseMs); } else playChunk();
+      };
       utterance.onerror = (event) => {
         if (token !== mine || event?.error === "interrupted" || event?.error === "canceled") return;
         finish({ status: "error", error: event?.error || "unknown" });
@@ -94,9 +115,9 @@ export function createBrowserSpeech(env = globalThis) {
     };
     const handle = {
       done,
-      pause() { if (state !== "speaking") return; state = "paused"; token += 1; synth.cancel(); },
+      pause() { if (state !== "speaking") return; clearGap(); state = "paused"; token += 1; synth.cancel(); },
       resume() { if (state !== "paused") return; state = "speaking"; playChunk(); },
-      cancel() { if (state === "finished") return; token += 1; synth.cancel(); finish({ status: "cancelled" }); },
+      cancel() { if (state === "finished") return; clearGap(); token += 1; synth.cancel(); finish({ status: "cancelled" }); },
     };
     active = handle;
     playChunk();

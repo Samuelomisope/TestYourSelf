@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { currentEvent, initialPlayer, playerReducer } from "./lessonPlayer";
 import { apiPostBlob } from "../api";
-import { createBrowserSpeech, pickVoice } from "./speechOutput";
+import { createBrowserSpeech, pickVoice, SENTENCE_PAUSE_MS, voicePitch } from "./speechOutput";
 import { createServerSpeech } from "./serverSpeech";
 import { createVoiceEngine } from "./voiceEngine";
 import { eventSpeech } from "./speakable";
@@ -60,7 +60,7 @@ export default function useLessonVoice({ rate = 1, voiceName = "", gender = "", 
     const server = serverVoiceRef?.current?.enabled ? serverVoiceRef.current : null;
     if (server && lastLesson.current !== server.sessionId) { lastLesson.current = server.sessionId; speech.reset(); setVoiceNote(""); }
     const handle = speech.speak(text, {
-      voice, rate,
+      voice, rate, pauseMs: SENTENCE_PAUSE_MS, pitch: voicePitch(voice, gender),
       server: server ? { sessionId: server.sessionId, voice: server.voice } : undefined,
       // Real audio moves the mouth by its loudness; on the browser voice the word signals below do it instead.
       onLevel: (level) => mouthCues.pushLevel(level, performance.now() / 1000),
@@ -84,7 +84,7 @@ export default function useLessonVoice({ rate = 1, voiceName = "", gender = "", 
       }
     });
     return undefined;
-  }, [player.status, player.index, player.events, voice, rate, serverVoiceRef]);
+  }, [player.status, player.index, player.events, voice, rate, gender, serverVoiceRef]);
 
   // The voice stops when the lesson screen goes away.
   useEffect(() => () => { speech.cancel(); }, []);

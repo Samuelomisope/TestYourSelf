@@ -47,6 +47,8 @@ export function createServerSpeech({ fetchAudio, maxChars = 200, env = globalThi
     let state = "speaking";
     let current = null; // { audio, url, stopLevel }
     let started = false;
+    let gap = null; // the short silence between two sentences
+    const clearGap = () => { if (gap !== null) { clearTimeout(gap); gap = null; } };
     const requests = new Map();
     const request = (i) => {
       if (i >= chunks.length) return null;
@@ -65,6 +67,7 @@ export function createServerSpeech({ fetchAudio, maxChars = 200, env = globalThi
     };
     const finish = (result) => {
       if (state === "finished") return;
+      clearGap();
       state = "finished";
       release();
       resolveDone({ consumed: index > 0 ? ends[index - 1] : 0, ...result });
@@ -110,7 +113,11 @@ export function createServerSpeech({ fetchAudio, maxChars = 200, env = globalThi
       audio.playbackRate = clampRate(options.rate);
       if ("preservesPitch" in audio) audio.preservesPitch = true;
       current = { audio, url, stopLevel: null };
-      audio.onended = () => { if (current?.audio !== audio) return; release(); index += 1; playNext(); };
+      audio.onended = () => {
+        if (current?.audio !== audio) return;
+        release(); index += 1;
+        if (options.pauseMs > 0 && index < chunks.length) { gap = setTimeout(() => { gap = null; playNext(); }, options.pauseMs); } else playNext();
+      };
       audio.onerror = () => { if (current?.audio === audio) finish({ status: "error", error: "playback" }); };
       try {
         await audio.play();
@@ -123,7 +130,7 @@ export function createServerSpeech({ fetchAudio, maxChars = 200, env = globalThi
     };
     const handle = {
       done,
-      pause() { if (state !== "speaking") return; state = "paused"; current?.audio.pause(); },
+      pause() { if (state !== "speaking") return; clearGap(); state = "paused"; current?.audio.pause(); },
       resume() { if (state !== "paused") return; state = "speaking"; if (current) current.audio.play().catch(() => finish({ status: "error", error: "playback" })); else playNext(); },
       cancel() { finish({ status: "cancelled" }); },
     };
