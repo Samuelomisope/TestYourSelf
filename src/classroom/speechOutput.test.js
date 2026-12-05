@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { clampRate, createBrowserSpeech, guessGender, pickVoice } from "./speechOutput.js";
+import { clampRate, createBrowserSpeech, guessGender, pickVoice, voicePitch } from "./speechOutput.js";
 
 // A fake speech engine: it records what was spoken and lets the test finish or fail each utterance.
 function fakeEnv({ voices = [] } = {}) {
@@ -171,5 +171,27 @@ describe("createBrowserSpeech", () => {
     assert.equal(calls, 1);
     off();
     assert.equal(synth.listeners.voiceschanged, undefined);
+  });
+});
+
+describe("natural voice", () => {
+  const make = createBrowserSpeech;
+  it("lowers the pitch for the male lecturer only when the voice is not recognisably male", () => {
+    assert.equal(voicePitch({ name: "English (Nigeria)" }, "MALE"), 0.7);
+    assert.equal(voicePitch(null, "MALE"), 0.7);
+    assert.equal(voicePitch({ name: "Microsoft David" }, "MALE"), 1);
+    assert.equal(voicePitch({ name: "English (Nigeria)" }, "FEMALE"), 1);
+    assert.equal(voicePitch({ name: "Microsoft David" }, "FEMALE"), 1.2);
+  });
+  it("sets the pitch and leaves a gap between sentences when asked", async () => {
+    const spoken = [];
+    class Utt { constructor(text) { this.text = text; } }
+    const synth = { speak(u) { spoken.push(u); setTimeout(() => u.onend?.(), 0); }, cancel() {}, getVoices: () => [] };
+    const speech = make({ speechSynthesis: synth, SpeechSynthesisUtterance: Utt });
+    const started = Date.now();
+    await speech.speak("First one. Second one.", { rate: 0.9, pitch: 0.7, pauseMs: 120 }).done;
+    assert.equal(spoken.length, 2);
+    assert.equal(spoken[0].pitch, 0.7);
+    assert.ok(Date.now() - started >= 100, "waited between the sentences");
   });
 });
