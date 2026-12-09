@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import { normalizeMathDelimiters } from "../mathDelimiters";
 
 const remarkPlugins = [remarkGfm, remarkMath];
 // throwOnError: false shows a malformed formula as red source text instead of breaking the whole message.
@@ -37,7 +38,7 @@ export default function Md({ children, className = "" }) {
   return (
     <div className={`${PROSE} ${className}`}>
       <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
-        {typeof children === "string" ? normalizeMath(children) : ""}
+        {typeof children === "string" ? normalizeMath(normalizeMathDelimiters(children)) : ""}
       </ReactMarkdown>
     </div>
   );

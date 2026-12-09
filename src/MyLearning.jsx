@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Download } from "lucide-react";
 import Navbar from "./Navbar";
+import LearningData from "./classroom/LearningData";
 import { apiGet } from "./api";
 import { downloadText } from "./classroom/boardExport";
 import { describeError } from "./classroom/classroomUtils";
@@ -124,6 +125,7 @@ export default function MyLearning() {
         )}
         <p className="mt-6 text-xs text-ink/45">Scores use your best attempt on each step. Search and filters apply to the lessons loaded so far.</p>
       </>}
+      <LearningData />
     </main>
   </>;
 }

@@ -214,7 +214,7 @@ export default function Settings() {
             </Row>
             <Row label="Voice speed" labelId="rate-label">
               <select aria-labelledby="rate-label" className={selectCls} value={voice.rate} onChange={(e) => changeVoice({ rate: Number(e.target.value) })}>
-                {[0.75, 1, 1.25, 1.5].map((r) => <option key={r} value={r}>{r}×</option>)}
+                {[0.75, 0.9, 1, 1.25, 1.5].map((r) => <option key={r} value={r}>{r}×</option>)}
               </select>
             </Row>
             <Row label="Show the tutor" hint="Turn off to give the lesson more room." labelId="tutor-label">
