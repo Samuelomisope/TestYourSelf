@@ -41,6 +41,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import { normalizeMathDelimiters } from "./mathDelimiters";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
@@ -95,13 +96,6 @@ async function askUniLibImage(image, question) {
   }
   return res.json();
 }
-function normalizeMathDelimiters(text) {
-  if (!text) return text;
-  return text
-    .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner) => `$$${inner}$$`)
-    .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => `$${inner}$`);
-}
-
 function ConfidenceBadge({ contentType, confidence }) {
   const label = CONTENT_TYPE_LABELS[contentType] || CONTENT_TYPE_LABELS.UNKNOWN;
   const tone =
