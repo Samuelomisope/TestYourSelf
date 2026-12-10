@@ -10,7 +10,7 @@ const PANELS = [["lecturer", "Lecturer", UserRound], ["board", "Board", BookOpen
  * Classroom.jsx, so desktop, phone portrait and phone landscape share one session and a rotation cannot restart a lesson.
  */
 export default function ClassroomLayout({
-  title, subtitle, stepLabel, percent, statusLabel, onExit,
+  title, subtitle, stepLabel, percent, statusLabel, onExit, headerExtra,
   lecturer, resume, boardNav, board, transcript, chips, actions, dock, outline, materials,
   startOnBoard = false,
 }) {
@@ -43,6 +43,7 @@ export default function ClassroomLayout({
         </div>
         <span className="hidden text-xs font-semibold text-ink/80 md:inline">{stepLabel}</span>
         <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />{statusLabel}</span>
+        {headerExtra}
         <button type="button" onClick={onExit} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-ink/20 px-3 text-xs font-bold hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-violet-400">
           <LogOut aria-hidden="true" className="h-4 w-4" /> Exit
         </button>

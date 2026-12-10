@@ -36,6 +36,7 @@ import ErrorNotice from "./classroom/QuotaNotice";
 import { usageLine, usageWarning } from "./classroom/usage";
 import { browserStorage, loadVoicePrefs, saveVoicePrefs } from "./classroom/voicePrefs";
 import Button from "./ui/Button";
+import ClassroomCalculator from "./classroom/ClassroomCalculator";
 import { DOC_STATUS, MODE_LABEL, currentStep, describeError, readObjectives, readOutline, shouldKeepRequestKey, sleep, isScan, pickDocuments, truncationNote } from "./classroom/classroomUtils";
 
 const card = "rounded-2xl border border-ink/10 bg-bg-elevated p-5 shadow-sm";
@@ -697,7 +698,7 @@ function ClassroomInner({ sessionId }) {
       title={session?.title || session?.topic || "AI Classroom"} subtitle={session?.topic}
       stepLabel={started ? `Step ${current + 1} of ${outline.length}` : `${outline.length} steps`}
       percent={Math.round((Math.min(current + (started ? 1 : 0), outline.length) / outline.length) * 100)}
-      statusLabel="Live" onExit={() => navigate("/classroom")} startOnBoard={hasBoard}
+      statusLabel="Live" headerExtra={<ClassroomCalculator />} onExit={() => navigate("/classroom")} startOnBoard={hasBoard}
       lecturer={<>{lecturerEl}{checkStep === null && <PremiumPreview premium={premium} premiumKnown={premiumKnown} sessionId={session?.id} lessonDone={started && current + 1 >= outline.length} />}{voiceBarEl}</>} resume={resumeEl} boardNav={<PageNav pages={boardPages} index={pageIndex} onChange={(index) => setPageChoice({ count: boardPages.length, index })} />}
       board={boardEl} transcript={<>{listEl}{videosEl}{checkInEl}{processingEl}</>}
       chips={chipsEl} actions={actionsEl} dock={<>{askAboutEl}{formEl}</>} outline={outlineEl} materials={<>{materialsEl}{linkEl}</>}
@@ -754,6 +755,7 @@ function ClassroomInner({ sessionId }) {
             <button onClick={() => setDialog("delete")} disabled={busy || !session} className="rounded-lg border border-red-500/20 px-3 py-2 text-sm text-red-600 transition hover:bg-red-500/5 disabled:opacity-50 dark:text-red-400">Delete lesson</button>
           </div>
         </div>
+        <div className="fixed bottom-4 left-4 z-30"><ClassroomCalculator className="min-h-11 bg-bg-elevated shadow-lg" /></div>
         <ErrorNotice error={error} premium={premium} usage={usage} />
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
