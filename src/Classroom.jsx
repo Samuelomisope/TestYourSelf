@@ -10,7 +10,7 @@ import ClassroomLayout from "./classroom/ClassroomLayout";
 import LecturerStage from "./classroom/LecturerStage";
 import PremiumPreview from "./classroom/PremiumPreview";
 import { pickLecturer } from "./classroom/lecturers";
-import { isClassroomV21 } from "./classroomV21";
+import { isClassroomV21, showV21 } from "./classroomV21";
 import Md from "./classroom/Markdown";
 import OutlinePanel from "./classroom/OutlinePanel";
 import BoardPanel from "./classroom/BoardPanel";
@@ -127,7 +127,17 @@ function ClassroomInner({ sessionId }) {
   // Whether the tutor may use the server voice; filled in below once the account and the tutor view are known.
   const serverVoiceRef = useRef(null);
   // 2.1 lets the student pick either lecturer on this device; the lesson's own tutor voice is used otherwise (and always before 2.1).
-  const lecturerId = isClassroomV21() ? pickLecturer(voicePrefs.lecturer, session?.tutorVoice) : session?.tutorVoice;
+  // The 3D tutor is a premium feature; the account's status comes from the billing endpoint (a failure just means 2D).
+  const [premium, setPremium] = useState(false);
+  const [premiumKnown, setPremiumKnown] = useState(false); // false until the plan has loaded, so a Premium student never sees the preview card flash
+  useEffect(() => {
+    let cancelled = false;
+    apiGet("/billing/status").then((status) => { if (!cancelled) { setPremium(status?.isPremium === true); setPremiumKnown(true); } }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  // The 2.1 layout is a Premium feature. Free students keep the 2.0 classroom, so nothing changes for them.
+  const premiumV21 = showV21({ enabled: isClassroomV21(), premium, premiumKnown });
+  const lecturerId = premiumV21 ? pickLecturer(voicePrefs.lecturer, session?.tutorVoice) : session?.tutorVoice;
   const voice = useLessonVoice({
     rate: voicePrefs.rate,
     voiceName: voicePrefs.voiceName,
@@ -139,14 +149,6 @@ function ClassroomInner({ sessionId }) {
     onStart: () => voice.controls.stop(),
     onText: (words) => setQuestion((current) => appendDictation(current, words)),
   });
-  // The 3D tutor is a premium feature; the account's status comes from the billing endpoint (a failure just means 2D).
-  const [premium, setPremium] = useState(false);
-  const [premiumKnown, setPremiumKnown] = useState(false); // false until the plan has loaded, so a Premium student never sees the preview card flash
-  useEffect(() => {
-    let cancelled = false;
-    apiGet("/billing/status").then((status) => { if (!cancelled) { setPremium(status?.isPremium === true); setPremiumKnown(true); } }).catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
   // Today's allowance, shown as exact numbers. A failure just hides the line; nothing depends on it.
   const [usage, setUsage] = useState(null);
   const loadUsage = useCallback(() => {
@@ -665,7 +667,7 @@ function ClassroomInner({ sessionId }) {
             </section>
   </>;
   const boardEl = hasBoard ? <BoardPanel page={boardPages[pageIndex]} onAsk={askAboutBlock} onDownload={downloadBoard} onPrint={() => setPrinting(true)} /> : null;
-  const v21 = isClassroomV21() && isClassroom && hasPlan && !showPlanCard && !loading && Boolean(session);
+  const v21 = premiumV21 && isClassroom && hasPlan && !showPlanCard && !loading && Boolean(session);
   const QUICK_ASKS = [
     ["Explain simpler", "Explain this step more simply, in plain everyday language."],
     ["Another example", "Give me another example for this step."],

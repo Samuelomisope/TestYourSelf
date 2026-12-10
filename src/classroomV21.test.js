@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readV21Switch, resolveV21, V21_STORAGE_KEY } from "./classroomV21.js";
+import { readV21Switch, resolveV21, showV21, V21_STORAGE_KEY } from "./classroomV21.js";
 
 const memory = () => {
   const data = {};
@@ -28,5 +28,15 @@ describe("classroom 2.1 switch", () => {
   it("ignores other values and a missing storage", () => {
     assert.equal(readV21Switch("?classroom21=yes", memory()), null);
     assert.equal(readV21Switch("?classroom21=on", null), "on");
+  });
+});
+
+describe("showV21", () => {
+  it("shows the 2.1 classroom to Premium students only", () => {
+    assert.equal(showV21({ enabled: true, premium: true, premiumKnown: true }), true);
+    assert.equal(showV21({ enabled: true, premium: false, premiumKnown: true }), false);
+    assert.equal(showV21({ enabled: true, premium: true, premiumKnown: false }), false); // plan still loading
+    assert.equal(showV21({ enabled: false, premium: true, premiumKnown: true }), false);
+    assert.equal(showV21({ enabled: true }), false);
   });
 });
