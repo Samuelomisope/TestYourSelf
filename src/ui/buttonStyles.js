@@ -3,7 +3,7 @@
 const BASE = "inline-flex items-center justify-center gap-2 font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50";
 
 export const BUTTON_VARIANTS = {
-  primary: "bg-violet-600 text-white hover:bg-violet-500",
+  primary: "btn-primary bg-violet-600 text-white hover:bg-violet-500",
   secondary: "border border-line bg-transparent text-ink hover:border-violet-500/50 hover:bg-ink/5",
   danger: "border border-red-500/40 bg-transparent text-red-700 hover:bg-red-500/5 dark:text-red-400",
   ghost: "bg-transparent text-ink hover:bg-ink/5",
