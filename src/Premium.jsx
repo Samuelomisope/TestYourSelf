@@ -64,24 +64,24 @@ export default function Premium() {
     <div className="min-h-screen bg-bg text-ink">
       <div className="print:hidden"><Navbar /></div>
       <main className="max-w-3xl mx-auto px-4 pt-36 pb-16 print:hidden">
-        <Card as="section" tone="elevated" padding="lg" className="border-violet-500/20 shadow-xl">
+        <Card as="section" tone="elevated" padding="lg" className="premium-hero border-violet-500/25">
           <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1 text-sm text-violet-300">
             <FontAwesomeIcon icon={faCrown} /> UniLib Premium
           </div>
-          <h1 className="mt-5 text-3xl sm:text-4xl font-black">Study with more AI support</h1>
+          <h1 className="mt-5 text-3xl sm:text-4xl font-black tracking-tight">Study with <span className="premium-gradient-text">more AI support</span></h1>
           <p className="mt-3 text-ink/60 leading-relaxed">
             Premium gives you more room to learn with AI. The library and core study features stay free for everyone.
           </p>
           {fromClassroom && <p role="note" className="mt-3 rounded-xl bg-violet-500/10 p-3 text-sm text-violet-200">You reached a daily AI Classroom limit. Free limits reset every day, and Premium raises them.</p>}
 
-          <div className="mt-8 rounded-2xl border border-ink/10 bg-white/[0.03] p-5">
+          <div className="premium-price mt-8 rounded-2xl p-5 sm:p-6">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black">{formatMoney(status?.price ?? 2000, status?.currency || "NGN")}</span>
+              <span className="text-4xl font-black tracking-tight">{formatMoney(status?.price ?? 2000, status?.currency || "NGN")}</span>
               <span className="text-ink/50">/ month</span>
             </div>
             <p className="mt-1 text-sm text-ink/45">Monthly recurring subscription. Manage or cancel according to the subscription instructions provided at checkout.</p>
             <ul className="mt-5 space-y-3 text-sm text-ink/85">
-              {[...PREMIUM_CLASSROOM_BENEFITS, "Higher daily AI allowance", "Advanced AI study tools", "Free access to the library and core study features"].map((item) => (
+              {[...PREMIUM_CLASSROOM_BENEFITS, "More lesson videos for every step", "Free access to the library and core study features"].map((item) => (
                 <li key={item} className="flex gap-3"><FontAwesomeIcon className="mt-1 text-emerald-400" icon={faCheck} /><span>{item}</span></li>
               ))}
             </ul>
@@ -99,7 +99,7 @@ export default function Premium() {
               <Button block size="lg" onClick={startCheckout} loading={openingCheckout}>{openingCheckout ? "Opening secure checkout…" : "Subscribe securely with Paystack"}</Button>
             ) : (
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-200">
-                Premium checkout is not open yet. We’re finishing the subscription and AI allowance setup.
+                Premium checkout is not open yet. We’re finishing the subscription setup.
               </div>
             )}
           </div>

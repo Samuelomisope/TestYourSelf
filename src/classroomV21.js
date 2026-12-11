@@ -27,3 +27,8 @@ export function isClassroomV21() {
   const storage = (() => { try { return window.localStorage; } catch { return null; } })();
   return resolveV21({ buildFlag: CLASSROOM_V2_1_ENABLED, stored: readV21Switch(window.location.search, storage) });
 }
+
+// The 2.1 classroom is a Premium feature. Free students stay on the 2.0 classroom whatever the flag says.
+export function showV21({ enabled, premium, premiumKnown }) {
+  return Boolean(enabled) && premiumKnown === true && premium === true;
+}

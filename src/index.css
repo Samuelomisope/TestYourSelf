@@ -253,3 +253,49 @@ html:not(.dark) .text-indigo-400,
 html:not(.dark) .hover\:text-indigo-400:hover,
 html:not(.dark) .text-indigo-500,
 html:not(.dark) .hover\:text-indigo-500:hover { color: #4338ca; }
+
+/* ─── Polish: a calmer, richer look. Colour and depth only; nothing here changes layout or behaviour. ─── */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+::selection { background: rgb(124 58 237 / 0.35); }
+h1, h2 { letter-spacing: -0.015em; }
+
+/* A soft violet glow behind the dark app, fixed so it stays put while the page scrolls. */
+html.dark body {
+  background-image:
+    radial-gradient(900px 520px at 88% -8%, rgb(124 58 237 / 0.15), transparent 62%),
+    radial-gradient(700px 420px at -6% 108%, rgb(124 58 237 / 0.09), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Slim scrollbars that match the theme. */
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.22) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgb(var(--ink) / 0.2); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: rgb(var(--ink) / 0.35); }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* One clear focus ring for keyboard users. */
+:focus-visible { outline: 2px solid rgb(167 139 250); outline-offset: 2px; }
+
+/* Primary buttons: a little depth and a soft glow. */
+.btn-primary {
+  background-image: linear-gradient(180deg, rgb(124 58 237), rgb(106 36 212));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 6px 18px -8px rgb(124 58 237 / 0.7);
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 8px 22px -8px rgb(124 58 237 / 0.85); }
+.btn-primary:active:not(:disabled) { transform: translateY(1px); }
+
+/* Premium page */
+.premium-hero { background-image: radial-gradient(520px 260px at 100% 0%, rgb(124 58 237 / 0.22), transparent 70%); box-shadow: 0 24px 60px -28px rgb(124 58 237 / 0.55); }
+.premium-gradient-text { background-image: linear-gradient(90deg, #c4b5fd, #8b5cf6 55%, #f0abfc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.premium-price { border: 1px solid rgb(167 139 250 / 0.25); background-image: linear-gradient(160deg, rgb(124 58 237 / 0.14), rgb(255 255 255 / 0.02) 60%); }
+
+/* Cards that can be tapped lift a little. Only where a card is already a link or button. */
+a.rounded-2xl, button.rounded-2xl { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+@media (hover: hover) {
+  a.rounded-2xl:hover, button.rounded-2xl:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgb(124 58 237 / 0.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  a.rounded-2xl, button.rounded-2xl, .btn-primary { transition: none; }
+  a.rounded-2xl:hover, button.rounded-2xl:hover, .btn-primary:active:not(:disabled) { transform: none; }
+}

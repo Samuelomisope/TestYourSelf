@@ -27,6 +27,7 @@ import { canViewInApp, downloadName } from "./library/pdfPages.js";
 import { listDownloadedMaterials, getOfflineBlobUrl } from "./offlineStorage";
 import { trackEvent } from "./api";
 import Button from "./ui/Button";
+import ScientificCalculator from "./calculator/ScientificCalculator";
 
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -109,100 +110,6 @@ const TAB_LINKS = [
 const OfflineContext = createContext({ downloadedIds: new Set() });
 
 const CARD = "bg-bg-elevated shadow-[0_1px_2px_rgba(0,0,0,0.3),0_8px_24px_-12px_rgba(0,0,0,0.5)] rounded-2xl";
-
-function evaluateMath(expression) {
-  const tokens = expression.match(/(?:\d+(?:\.\d+)?|\.\d+|sin|cos|tan|sqrt|log|ln|π|[()+\-*/^])/g);
-  if (!tokens || tokens.join("") !== expression.replace(/\s/g, "")) throw new Error("Invalid expression");
-  let index = 0;
-  const peek = () => tokens[index];
-  const take = () => tokens[index++];
-  const requireToken = (token) => { if (take() !== token) throw new Error("Invalid expression"); };
-  const primary = () => {
-    const token = take();
-    if (token === "(") { const value = sum(); requireToken(")"); return value; }
-    if (token === "π") return Math.PI;
-    if (["sin", "cos", "tan", "sqrt", "log", "ln"].includes(token)) {
-      requireToken("("); const value = sum(); requireToken(")");
-      return ({ sin: Math.sin, cos: Math.cos, tan: Math.tan, sqrt: Math.sqrt, log: Math.log10, ln: Math.log }[token])(value);
-    }
-    const value = Number(token);
-    if (!Number.isFinite(value)) throw new Error("Invalid expression");
-    return value;
-  };
-  const unary = () => peek() === "+" ? (take(), unary()) : peek() === "-" ? (take(), -unary()) : primary();
-  const power = () => { const left = unary(); return peek() === "^" ? (take(), left ** power()) : left; };
-  const product = () => { let value = power(); while (["*", "/"].includes(peek())) { const op = take(); const right = power(); value = op === "*" ? value * right : value / right; } return value; };
-  const sum = () => { let value = product(); while (["+", "-"].includes(peek())) { const op = take(); const right = product(); value = op === "+" ? value + right : value - right; } return value; };
-  const result = sum();
-  if (index !== tokens.length || !Number.isFinite(result)) throw new Error("Invalid expression");
-  return result;
-}
-
-// ─── Scientific Calculator ─────────────────────────────────────────
-function Calculator({ onClose }) {
-  const modalRef = useModal(onClose);
-  const [display, setDisplay] = useState("0");
-  const [equation, setEquation] = useState("");
-  const [justCalculated, setJustCalculated] = useState(false);
-
-  const buttons = [
-    ["AC", "+/-", "%", "÷"], ["7","8","9","×"], ["4","5","6","−"], ["1","2","3","+"],
-    ["sin","cos","tan","√"], ["π","^","log","ln"], ["(",")",".","="], ["0"],
-  ];
-
-  const handleButton = (val) => {
-    if (val === "AC") { setDisplay("0"); setEquation(""); setJustCalculated(false); return; }
-    if (val === "+/-") { setDisplay(d => String(parseFloat(d) * -1)); return; }
-    if (val === "%") { setDisplay(d => String(parseFloat(d) / 100)); return; }
-    if (val === "=") {
-      try {
-        const expr = (equation + display).replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/√/g,"sqrt");
-        setDisplay(String(Number(evaluateMath(expr).toFixed(10))));
-        setEquation(""); setJustCalculated(true);
-      } catch { setDisplay("Error"); }
-      return;
-    }
-    if (["÷","×","−","+","^"].includes(val)) { setEquation(eq => eq + display + val); setDisplay("0"); setJustCalculated(false); return; }
-    if (["sin","cos","tan","√","log","ln"].includes(val)) { setEquation(eq => eq + val + "("); setDisplay("0"); return; }
-    if (val === "π") { setDisplay(String(Math.PI)); return; }
-    if (val === "(") { setEquation(eq => eq + "("); return; }
-    if (val === ")") { setEquation(eq => eq + display + ")"); setDisplay("0"); return; }
-    if (val === ".") { if (!display.includes(".")) setDisplay(d => d + "."); return; }
-    setDisplay(d => justCalculated ? val : d === "0" ? val : d + val);
-    setJustCalculated(false);
-  };
-
-  const isOperator = (v) => ["÷","×","−","+","=","AC"].includes(v);
-
-  return (
-    <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Calculator" tabIndex={-1} className="fixed inset-0 bg-black/60  z-50 flex items-center justify-center p-4">
-      <div className={`${CARD} w-80 overflow-hidden`}>
-        <div className="flex items-center justify-between px-6 pt-5 pb-2">
-          <span className="text-ink font-semibold text-sm">Calculator</span>
-          <button aria-label="Close" onClick={onClose} className="w-7 h-7 rounded-full flex items-center justify-center text-ink/30 hover:text-ink hover:bg-ink/[0.06] transition">
-            <FontAwesomeIcon icon={faXmark} className="text-xs" />
-          </button>
-        </div>
-        <div className="px-6 pb-3 text-right">
-          <p className="text-ink/25 text-xs h-4 truncate">{equation}</p>
-          <p className="text-ink text-4xl font-light truncate">{display}</p>
-        </div>
-        <div className="grid grid-cols-4 gap-1.5 p-4 pt-1">
-          {buttons.flat().map((btn, i) => (
-            <button key={i} onClick={() => handleButton(btn)}
-              className={`rounded-xl py-3 text-sm font-medium transition active:scale-95 ${
-                btn === "=" ? "bg-violet-500 hover:bg-violet-400 text-white" :
-                btn === "0" ? "bg-ink/[0.04] text-ink col-span-4 text-left pl-6" :
-                isOperator(btn) ? "bg-violet-500/10 text-violet-400" :
-                ["sin","cos","tan","√","π","^","log","ln","(",")"].includes(btn) ? "bg-ink/[0.04] text-ink/40 text-xs" :
-                "bg-ink/[0.04] text-ink"
-              }`}>{btn}</button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function AskAIButton({ fileUrl, fileName, onClose }) {
   const navigate = useNavigate();
@@ -1773,7 +1680,7 @@ const rosterFaculties = useMemo(
   />
 )}
       {deepLinkError && <p role="alert" className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-pink-500/30 bg-bg-elevated px-4 py-2 text-sm text-pink-400" onClick={() => setDeepLinkError("")}>{deepLinkError}</p>}
-      {showCalculator && <Calculator onClose={() => setShowCalculator(false)} />}
+      {showCalculator && <ScientificCalculator onClose={() => setShowCalculator(false)} />}
       {selectedFile && (
         <FileDetailModal
           file={selectedFile}

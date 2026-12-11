@@ -10,7 +10,7 @@ import ClassroomLayout from "./classroom/ClassroomLayout";
 import LecturerStage from "./classroom/LecturerStage";
 import PremiumPreview from "./classroom/PremiumPreview";
 import { pickLecturer } from "./classroom/lecturers";
-import { isClassroomV21 } from "./classroomV21";
+import { isClassroomV21, showV21 } from "./classroomV21";
 import Md from "./classroom/Markdown";
 import OutlinePanel from "./classroom/OutlinePanel";
 import BoardPanel from "./classroom/BoardPanel";
@@ -36,6 +36,7 @@ import ErrorNotice from "./classroom/QuotaNotice";
 import { usageLine, usageWarning } from "./classroom/usage";
 import { browserStorage, loadVoicePrefs, saveVoicePrefs } from "./classroom/voicePrefs";
 import Button from "./ui/Button";
+import ClassroomCalculator from "./classroom/ClassroomCalculator";
 import { DOC_STATUS, MODE_LABEL, currentStep, describeError, readObjectives, readOutline, shouldKeepRequestKey, sleep, isScan, pickDocuments, truncationNote } from "./classroom/classroomUtils";
 
 const card = "rounded-2xl border border-ink/10 bg-bg-elevated p-5 shadow-sm";
@@ -127,7 +128,17 @@ function ClassroomInner({ sessionId }) {
   // Whether the tutor may use the server voice; filled in below once the account and the tutor view are known.
   const serverVoiceRef = useRef(null);
   // 2.1 lets the student pick either lecturer on this device; the lesson's own tutor voice is used otherwise (and always before 2.1).
-  const lecturerId = isClassroomV21() ? pickLecturer(voicePrefs.lecturer, session?.tutorVoice) : session?.tutorVoice;
+  // The 3D tutor is a premium feature; the account's status comes from the billing endpoint (a failure just means 2D).
+  const [premium, setPremium] = useState(false);
+  const [premiumKnown, setPremiumKnown] = useState(false); // false until the plan has loaded, so a Premium student never sees the preview card flash
+  useEffect(() => {
+    let cancelled = false;
+    apiGet("/billing/status").then((status) => { if (!cancelled) { setPremium(status?.isPremium === true); setPremiumKnown(true); } }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  // The 2.1 layout is a Premium feature. Free students keep the 2.0 classroom, so nothing changes for them.
+  const premiumV21 = showV21({ enabled: isClassroomV21(), premium, premiumKnown });
+  const lecturerId = premiumV21 ? pickLecturer(voicePrefs.lecturer, session?.tutorVoice) : session?.tutorVoice;
   const voice = useLessonVoice({
     rate: voicePrefs.rate,
     voiceName: voicePrefs.voiceName,
@@ -139,14 +150,6 @@ function ClassroomInner({ sessionId }) {
     onStart: () => voice.controls.stop(),
     onText: (words) => setQuestion((current) => appendDictation(current, words)),
   });
-  // The 3D tutor is a premium feature; the account's status comes from the billing endpoint (a failure just means 2D).
-  const [premium, setPremium] = useState(false);
-  const [premiumKnown, setPremiumKnown] = useState(false); // false until the plan has loaded, so a Premium student never sees the preview card flash
-  useEffect(() => {
-    let cancelled = false;
-    apiGet("/billing/status").then((status) => { if (!cancelled) { setPremium(status?.isPremium === true); setPremiumKnown(true); } }).catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
   // Today's allowance, shown as exact numbers. A failure just hides the line; nothing depends on it.
   const [usage, setUsage] = useState(null);
   const loadUsage = useCallback(() => {
@@ -665,7 +668,7 @@ function ClassroomInner({ sessionId }) {
             </section>
   </>;
   const boardEl = hasBoard ? <BoardPanel page={boardPages[pageIndex]} onAsk={askAboutBlock} onDownload={downloadBoard} onPrint={() => setPrinting(true)} /> : null;
-  const v21 = isClassroomV21() && isClassroom && hasPlan && !showPlanCard && !loading && Boolean(session);
+  const v21 = premiumV21 && isClassroom && hasPlan && !showPlanCard && !loading && Boolean(session);
   const QUICK_ASKS = [
     ["Explain simpler", "Explain this step more simply, in plain everyday language."],
     ["Another example", "Give me another example for this step."],
@@ -697,7 +700,7 @@ function ClassroomInner({ sessionId }) {
       title={session?.title || session?.topic || "AI Classroom"} subtitle={session?.topic}
       stepLabel={started ? `Step ${current + 1} of ${outline.length}` : `${outline.length} steps`}
       percent={Math.round((Math.min(current + (started ? 1 : 0), outline.length) / outline.length) * 100)}
-      statusLabel="Live" onExit={() => navigate("/classroom")} startOnBoard={hasBoard}
+      statusLabel="Live" headerExtra={<ClassroomCalculator />} onExit={() => navigate("/classroom")} startOnBoard={hasBoard}
       lecturer={<>{lecturerEl}{checkStep === null && <PremiumPreview premium={premium} premiumKnown={premiumKnown} sessionId={session?.id} lessonDone={started && current + 1 >= outline.length} />}{voiceBarEl}</>} resume={resumeEl} boardNav={<PageNav pages={boardPages} index={pageIndex} onChange={(index) => setPageChoice({ count: boardPages.length, index })} />}
       board={boardEl} transcript={<>{listEl}{videosEl}{checkInEl}{processingEl}</>}
       chips={chipsEl} actions={actionsEl} dock={<>{askAboutEl}{formEl}</>} outline={outlineEl} materials={<>{materialsEl}{linkEl}</>}
@@ -754,6 +757,7 @@ function ClassroomInner({ sessionId }) {
             <button onClick={() => setDialog("delete")} disabled={busy || !session} className="rounded-lg border border-red-500/20 px-3 py-2 text-sm text-red-600 transition hover:bg-red-500/5 disabled:opacity-50 dark:text-red-400">Delete lesson</button>
           </div>
         </div>
+        <div className="fixed bottom-4 left-4 z-30"><ClassroomCalculator className="min-h-11 bg-bg-elevated shadow-lg" /></div>
         <ErrorNotice error={error} premium={premium} usage={usage} />
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
