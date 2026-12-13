@@ -94,8 +94,11 @@ function Pagination({ page, totalPages, setPage }) {
 }
 
 // ── Announcements Tab ──────────────────────────────────────────────
+const CLASSROOM_EMAIL_SUBJECT = "Meet your new AI tutor";
+
 function AnnouncementsTab() {
   const [mode, setMode] = useState("all"); // "all" | "one"
+  const [template, setTemplate] = useState("custom"); // "custom" | "classroom"
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [email, setEmail] = useState("");
@@ -107,7 +110,8 @@ function AnnouncementsTab() {
 
   const send = async () => {
     setStatus(null);
-    if (!title.trim() || !description.trim()) {
+    const classroom = template === "classroom";
+    if (!classroom && (!title.trim() || !description.trim())) {
       setStatus({ type: "error", message: "Please fill in both the subject line and message body." });
       return;
     }
@@ -115,23 +119,26 @@ function AnnouncementsTab() {
       setStatus({ type: "error", message: "Please enter a user email." });
       return;
     }
+    const subject = classroom ? CLASSROOM_EMAIL_SUBJECT : title;
+    if (mode === "all" && !window.confirm(`Send "${subject}" to ALL users? This cannot be undone.`)) return;
+    const extra = classroom ? { template: "classroom" } : {};
 
     setSending(true);
     try {
       if (mode === "all") {
         const data = await apiFetch("/admin/broadcast", {
           method: "POST",
-          body: JSON.stringify({ title, description }),
+          body: JSON.stringify({ title, description, ...extra }),
         });
         setStatus({ type: "success", message: `Sent to ${data.sent} user${data.sent !== 1 ? "s" : ""} successfully.` });
-        setHistory(h => [{ type: "all", title, description, sent: data.sent, time: new Date().toLocaleString() }, ...h]);
+        setHistory(h => [{ type: "all", title: subject, description: classroom ? "AI Classroom launch email" : description, sent: data.sent, time: new Date().toLocaleString() }, ...h]);
       } else {
         await apiFetch("/admin/broadcast/single", {
           method: "POST",
-          body: JSON.stringify({ email, title, description }),
+          body: JSON.stringify({ email, title, description, ...extra }),
         });
         setStatus({ type: "success", message: `Email sent to ${email} successfully.` });
-        setHistory(h => [{ type: "one", title, description, email, time: new Date().toLocaleString() }, ...h]);
+        setHistory(h => [{ type: "one", title: subject, description: classroom ? "AI Classroom launch email" : description, email, time: new Date().toLocaleString() }, ...h]);
       }
       reset();
     } catch (err) {
@@ -163,6 +170,17 @@ function AnnouncementsTab() {
           </button>
         </div>
 
+        <div>
+          <label htmlFor="announce-template" className="text-xs text-ink/30 mb-1.5 block">Email template</label>
+          <select id="announce-template" value={template} onChange={e => { setTemplate(e.target.value); setStatus(null); }} className={inputCls}>
+            <option value="custom">Custom message (your own subject and text)</option>
+            <option value="classroom">AI Classroom launch</option>
+          </select>
+          {template === "classroom" && (
+            <p className="mt-2 text-xs text-ink/50">Sends the ready-made email with the subject "{CLASSROOM_EMAIL_SUBJECT}": how AI Classroom works, the new calculator and the Premium benefits. The subject and message boxes are not used.</p>
+          )}
+        </div>
+
         {/* Email field (specific user only) */}
         {mode === "one" && (
           <div>
@@ -177,6 +195,7 @@ function AnnouncementsTab() {
           </div>
         )}
 
+        {template === "custom" && (<>
         <div>
           <label className="text-xs text-ink/30 mb-1.5 block">Subject line</label>
           <input aria-label="Subject line"
@@ -198,6 +217,7 @@ function AnnouncementsTab() {
             className={`${inputCls} resize-none`}
           />
         </div>
+        </>)}
 
         {/* Status feedback */}
         {status && (
