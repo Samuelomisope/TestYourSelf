@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth";
+import AppBanner from "./banner/AppBanner";
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
@@ -17,6 +18,7 @@ function ProtectedRoute({ children }) {
   return (
     <>
       <meta name="robots" content="noindex, nofollow" />
+      <AppBanner />
       {children}
     </>
   );
