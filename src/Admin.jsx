@@ -2,6 +2,7 @@ import Button from "./ui/Button";
 import { useModal } from "./ui/useModal.js";
 import FeatureUsageTab from "./admin/FeatureUsageTab.jsx";
 import AiCostTab from "./admin/AiCostTab.jsx";
+import BannersTab from "./admin/BannersTab.jsx";
 import { notify } from "./ui/feedbackContext.js";
 import { getAccessToken } from "./token";
 import { useState, useEffect, useCallback } from 'react';
@@ -1320,6 +1321,7 @@ function Admin() {
     { id: "reports",        label: "Reports",        icon: <FontAwesomeIcon icon={faFlag} /> },
     { id: "feedback",       label: "Feedback",       icon: <FontAwesomeIcon icon={faComment} /> },
     { id: "announcements",  label: "Announcements",  icon: <FontAwesomeIcon icon={faBullhorn} /> },
+    { id: "banners",        label: "Banners",        icon: <FontAwesomeIcon icon={faBullhorn} /> },
     { id: "needs-review", label: "Needs Review", icon: <FontAwesomeIcon icon={faTriangleExclamation} /> },
   ];
 
@@ -1425,6 +1427,7 @@ function Admin() {
         {activeTab === "reviews"        && <ReviewsTab />}
         {activeTab === "feedback"       && <FeedbackTab />}
         {activeTab === "announcements"  && <AnnouncementsTab />}
+        {activeTab === "banners"        && <BannersTab />}
         {activeTab === "novels"         && <NovelsTab />}
         {activeTab === "needs-review"   && <NeedsReviewPanel />}
       </div>
