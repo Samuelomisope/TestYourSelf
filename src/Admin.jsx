@@ -95,6 +95,9 @@ function Pagination({ page, totalPages, setPage }) {
 
 // ── Announcements Tab ──────────────────────────────────────────────
 const CLASSROOM_EMAIL_SUBJECT = "Meet your new AI tutor";
+// Sent alongside template:"classroom" so a server that does not know the template yet
+// still sends a readable email instead of an empty one.
+const CLASSROOM_EMAIL_FALLBACK = "Learn any topic, one step at a time with your personal AI classroom. Open UniLib and tap AI Classroom to start: https://unilib.com.ng/classroom";
 
 function AnnouncementsTab() {
   const [mode, setMode] = useState("all"); // "all" | "one"
@@ -122,20 +125,22 @@ function AnnouncementsTab() {
     const subject = classroom ? CLASSROOM_EMAIL_SUBJECT : title;
     if (mode === "all" && !window.confirm(`Send "${subject}" to ALL users? This cannot be undone.`)) return;
     const extra = classroom ? { template: "classroom" } : {};
+    const sendTitle = classroom ? CLASSROOM_EMAIL_SUBJECT : title;
+    const sendBody = classroom ? CLASSROOM_EMAIL_FALLBACK : description;
 
     setSending(true);
     try {
       if (mode === "all") {
         const data = await apiFetch("/admin/broadcast", {
           method: "POST",
-          body: JSON.stringify({ title, description, ...extra }),
+          body: JSON.stringify({ title: sendTitle, description: sendBody, ...extra }),
         });
         setStatus({ type: "success", message: `Sent to ${data.sent} user${data.sent !== 1 ? "s" : ""} successfully.` });
         setHistory(h => [{ type: "all", title: subject, description: classroom ? "AI Classroom launch email" : description, sent: data.sent, time: new Date().toLocaleString() }, ...h]);
       } else {
         await apiFetch("/admin/broadcast/single", {
           method: "POST",
-          body: JSON.stringify({ email, title, description, ...extra }),
+          body: JSON.stringify({ email, title: sendTitle, description: sendBody, ...extra }),
         });
         setStatus({ type: "success", message: `Email sent to ${email} successfully.` });
         setHistory(h => [{ type: "one", title: subject, description: classroom ? "AI Classroom launch email" : description, email, time: new Date().toLocaleString() }, ...h]);
