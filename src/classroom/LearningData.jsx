@@ -30,6 +30,7 @@ export default function LearningData() {
   }, [load]);
 
   const clear = async () => {
+    if (!items?.length) { toast.info(clearedMessage(0)); return; } // nothing stored: say so instead of a button that does nothing
     if (!(await confirm(CLEAR_CONFIRM))) return;
     setBusy(true);
     try {
@@ -60,10 +61,11 @@ export default function LearningData() {
               })}
             </ul>
           )}
-          <button type="button" onClick={clear} disabled={busy || items.length === 0}
+          <button type="button" onClick={clear} disabled={busy}
             className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-500/30 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-red-500 disabled:opacity-50 dark:text-red-400">
             <Trash2 aria-hidden className="h-4 w-4" /> {busy ? "Deleting…" : "Delete my learning data"}
           </button>
+          {items.length === 0 && <p className="mt-2 text-xs text-ink/55">There is nothing to delete right now.</p>}
         </>
       )}
     </section>
