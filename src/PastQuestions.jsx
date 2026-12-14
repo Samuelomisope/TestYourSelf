@@ -17,7 +17,7 @@ export default function PastQuestions() {
   const preset = location.state?.material || null;
   const [stage, setStage] = useState(preset ? "setup" : "pick"); // pick | setup | exam | result
   const [papers, setPapers] = useState(null); // null = loading
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(typeof location.state?.filter === "string" ? location.state.filter : "");
   const [paper, setPaper] = useState(preset);
   const [count, setCount] = useState(10);
   const [minutes, setMinutes] = useState(defaultMinutes(10));
