@@ -22,6 +22,7 @@ import SetupWizard from "./classroom/SetupWizard";
 import { buildBoard, readEvents } from "./classroom/lessonEvents";
 import { pageEventAt, resumePosition } from "./classroom/syncPosition";
 import CheckIn from "./classroom/CheckIn";
+import FinalAssessment from "./classroom/FinalAssessment";
 import ResumeNudge from "./classroom/ResumeNudge";
 import { offerResume, readMark, shouldSave, writeMark } from "./classroom/resumeSync";
 import useLessonVoice from "./classroom/useLessonVoice";
@@ -569,6 +570,11 @@ function ClassroomInner({ sessionId }) {
                 <CheckIn key={checkStep} rememberNote={premiumKnown && premium} sessionId={sessionId} stepIndex={checkStep} stepTitle={outline[checkStep]?.title} onScore={(celebrate) => { setCelebrating(celebrate); loadChecks(); }} onClose={() => setCheckStep(null)} />
               )}
   </>;
+  const finalEl = <>
+              {isClassroom && hasPlan && started && atLastStep && (
+                <FinalAssessment key={sessionId} sessionId={sessionId} onRevise={(name) => { setQuestion(`Please go over “${name}” with me again.`); questionInput.current?.focus(); }} />
+              )}
+  </>;
   const processingEl = <>
               {processingDocs > 0 && (
                 <p role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">
@@ -702,7 +708,7 @@ function ClassroomInner({ sessionId }) {
       percent={Math.round((Math.min(current + (started ? 1 : 0), outline.length) / outline.length) * 100)}
       statusLabel="Live" headerExtra={<ClassroomCalculator />} onExit={() => navigate("/classroom")} startOnBoard={hasBoard}
       lecturer={<>{lecturerEl}{checkStep === null && <PremiumPreview premium={premium} premiumKnown={premiumKnown} sessionId={session?.id} lessonDone={started && current + 1 >= outline.length} />}{voiceBarEl}</>} resume={resumeEl} boardNav={<PageNav pages={boardPages} index={pageIndex} onChange={(index) => setPageChoice({ count: boardPages.length, index })} />}
-      board={boardEl} transcript={<>{listEl}{videosEl}{checkInEl}{processingEl}</>}
+      board={boardEl} transcript={<>{listEl}{videosEl}{checkInEl}{finalEl}{processingEl}</>}
       chips={chipsEl} actions={actionsEl} dock={<>{askAboutEl}{formEl}</>} outline={outlineEl} materials={<>{materialsEl}{linkEl}</>}
     />
   ) : null;
@@ -786,6 +792,7 @@ function ClassroomInner({ sessionId }) {
               {actionsEl}
               {videosEl}
               {checkInEl}
+              {finalEl}
               {processingEl}
               {askAboutEl}
               {formEl}
