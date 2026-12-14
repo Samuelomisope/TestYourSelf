@@ -15,7 +15,8 @@ export function emptyDayText(entry) {
 /** The plan-level information stored on the first entry by the full exam plan, or null for a simple plan. */
 export function readPlanInfo(plan) {
   const entries = Array.isArray(plan?.entries) ? plan.entries : [];
-  const info = entries[0]?.planInfo;
+  // Newer plans keep it in plan.meta; plans saved by the first release kept it on the first entry.
+  const info = plan?.meta && typeof plan.meta === "object" ? plan.meta : entries[0]?.planInfo;
   return info && typeof info === "object" && info.version === 1 ? info : null;
 }
 

@@ -1,5 +1,6 @@
 import { dayTypeLabel, emptyDayText, plainDayNote, readPlanInfo } from "./studyplan/studyPlanView";
 import PlanInfoPanel from "./studyplan/PlanInfoPanel";
+import PlanProgress from "./studyplan/PlanProgress";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiGet, apiPatch } from "./api";
@@ -1260,6 +1261,8 @@ function StudyPlan() {
                 />
 
                 <PlanInfoPanel info={readPlanInfo(plan)} />
+
+                {readPlanInfo(plan) && <PlanProgress plan={plan} />}
 
                 <div className="grid lg:grid-cols-[1.35fr_0.65fr] gap-8 items-start">
                   <TodayCard
