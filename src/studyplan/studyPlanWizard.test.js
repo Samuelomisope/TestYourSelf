@@ -92,5 +92,6 @@ test("says how much of the material was read, and errors in words the student ca
   assert.match(wizardError({ status: 404 }, "f"), /expired/);
   assert.equal(wizardError({ status: 400, serverMessage: "The exam date must be after today." }, "f"), "The exam date must be after today.");
   assert.match(wizardError({ status: 502 }, "f"), /Nothing was saved/);
-  assert.equal(wizardError({}, "fallback"), "fallback");
+  assert.equal(wizardError({ status: 504 }, "fallback"), "fallback (error 504)");
+  assert.match(wizardError({}, "fallback"), /^fallback \(no answer/);
 });

@@ -116,5 +116,7 @@ export function wizardError(error, fallback) {
   if (error?.status === 429) return "That was too fast. Wait a moment and try again.";
   if (error?.status === 502) return text || "The tutor could not do that right now. Nothing was saved. Try again in a moment.";
   if (error?.status === 400 && text) return text;
-  return fallback;
+  // An unexpected status (500, 504 on a timeout) or no answer at all: say which, so it can be reported.
+  if (error?.status) return `${fallback} (error ${error.status})`;
+  return `${fallback} (no answer from the server; check your connection)`;
 }
