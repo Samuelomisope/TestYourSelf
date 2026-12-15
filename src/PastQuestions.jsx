@@ -6,6 +6,7 @@ import Navbar from "./Navbar";
 import { apiGet, apiPost } from "./api";
 import { defaultMinutes, formatClock, gradeLabel, remainingSeconds, scoreExam } from "./library/examLogic.js";
 import { missedDeckTitle, missedToCards } from "./library/missedCards.js";
+import { resultBody } from "./library/practiceResult.js";
 
 const COUNTS = [5, 10, 15];
 
@@ -15,6 +16,7 @@ export default function PastQuestions() {
   const confirm = useConfirm();
   const location = useLocation();
   const preset = location.state?.material || null;
+  const planId = typeof location.state?.planId === "string" ? location.state.planId : null;
   const [stage, setStage] = useState(preset ? "setup" : "pick"); // pick | setup | exam | result
   const [papers, setPapers] = useState(null); // null = loading
   const [filter, setFilter] = useState(typeof location.state?.filter === "string" ? location.state.filter : "");
@@ -31,6 +33,8 @@ export default function PastQuestions() {
   const [finishedAt, setFinishedAt] = useState(0);
   const [saved, setSaved] = useState("idle"); // idle | saving | saved | error
   const submittedRef = useRef(false);
+  const resultSentRef = useRef(false);
+  const [resultSaved, setResultSaved] = useState(false);
 
   useEffect(() => {
     if (stage !== "pick" || papers !== null) return undefined;
@@ -77,11 +81,11 @@ export default function PastQuestions() {
     setBusy(true); setError("");
     try {
       const data = await apiPost("/ai/quiz/from-material", {
-        materialId: paper.id, fileUrl: paper.signedUrl || paper.fileUrl, count, difficulty,
+        materialId: paper.id, fileUrl: paper.signedUrl || paper.fileUrl, count, difficulty, ...(planId ? { planId } : {}),
       });
       const qs = Array.isArray(data?.questions) ? data.questions.filter((q) => q?.question && Array.isArray(q.options) && q.answer) : [];
       if (qs.length === 0) throw new Error("empty");
-      submittedRef.current = false;
+      submittedRef.current = false; resultSentRef.current = false; setResultSaved(false);
       setQuestions(qs); setAnswers({}); setSaved("idle");
       setStartedAt(Date.now()); setLeft(minutes * 60);
       setStage("exam");
@@ -93,6 +97,14 @@ export default function PastQuestions() {
   }
 
   const result = useMemo(() => (stage === "result" ? scoreExam(questions, answers) : null), [stage, questions, answers]);
+  // Save the score once when the session ends. A failure is silent: the student still sees the result.
+  useEffect(() => {
+    if (!result || resultSentRef.current) return;
+    const body = resultBody({ paperId: paper?.id, planId, result, questions });
+    if (!body) return;
+    resultSentRef.current = true;
+    apiPost("/practice/results", body).then(() => setResultSaved(Boolean(planId))).catch(() => {});
+  }, [result, paper, questions, planId]);
   const missed = useMemo(() => (result ? missedToCards(questions, answers) : []), [result, questions, answers]);
 
   async function saveMissed() {
@@ -202,6 +214,7 @@ export default function PastQuestions() {
                 : <button onClick={saveMissed} disabled={saved === "saving"} className="min-h-11 flex-1 rounded-xl border border-violet-500/30 text-sm font-medium text-violet-400 disabled:opacity-60">{saved === "saving" ? "Saving…" : `Save ${missed.length} missed as flashcards`}</button>)}
               <button onClick={() => { setStage("setup"); setError(""); }} className="min-h-11 flex-1 rounded-xl bg-violet-500 text-sm font-semibold text-white">New attempt</button>
             </div>
+            {resultSaved && <p className="mt-2 text-xs text-ink/50">This score was added to your study plan progress.</p>}
             {saved === "error" && <p role="alert" className="mt-2 text-sm text-pink-400">Couldn't save them. Make sure your university is set in your profile.</p>}
             <h2 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-ink/30">Review</h2>
             <ol className="space-y-3">

@@ -62,7 +62,7 @@ export default function PlanProgress({ plan, onChanged }) {
   if (!progress?.topics?.length) return null;
   const facts = progressFacts(progress);
   const message = progressMessage(progress);
-  const links = resourceLinks(resources);
+  const links = resourceLinks(resources, id);
   const canTeach = Boolean(resources?.material);
   return (
     <section aria-label="Plan progress" className="rounded-[2rem] border border-white/[0.07] bg-white/[0.02] p-5 sm:p-6">

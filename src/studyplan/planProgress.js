@@ -34,13 +34,13 @@ export function sortedTopics(p) {
 }
 
 /** Study links from the resources the server found. Each has a to/state for the router, or a reason it is missing. */
-export function resourceLinks(r) {
+export function resourceLinks(r, planId) {
   if (!r) return [];
   const out = [];
   if (r.material) out.push({ key: "material", label: "Open your material", to: `/study-material?open=${encodeURIComponent(r.material.id)}`, available: true });
   if (r.pastQuestions?.course) {
     out.push(r.pastQuestions.available
-      ? { key: "practice", label: `Practise ${r.pastQuestions.course} past questions (${r.pastQuestions.count})`, to: "/practice", state: { filter: r.pastQuestions.course }, available: true }
+      ? { key: "practice", label: `Practise ${r.pastQuestions.course} past questions (${r.pastQuestions.count})`, to: "/practice", state: { filter: r.pastQuestions.course, ...(planId ? { planId } : {}) }, available: true }
       : { key: "practice", label: "Past questions", available: false, note: `No ${r.pastQuestions.course} past questions on UniLib yet.` });
   }
   if (r.flashcards?.available) out.push({ key: "flashcards", label: `Review flashcards (${r.flashcards.count})`, to: "/flashcards", available: true });
@@ -62,7 +62,7 @@ export const needsCatchUp = (p) => Boolean(p && ((p.behindTopicIds || []).length
 export function weakMessage(p) {
   const weak = Array.isArray(p?.weakTopics) ? p.weakTopics : [];
   if (!weak.length) return null;
-  return `Lesson check-ins went badly on: ${weak.map((w) => `${w.title} (${w.percent}%)`).join("; ")}. Go over ${weak.length === 1 ? "it" : "them"} again.`;
+  return `Your scores in lesson check-ins and practice were low on: ${weak.map((w) => `${w.title} (${w.percent}%)`).join("; ")}. Go over ${weak.length === 1 ? "it" : "them"} again.`;
 }
 
 /** What the catch-up preview says, in plain lines. */
