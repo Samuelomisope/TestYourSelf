@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classroomRequest, progressFacts, progressMessage, resourceLinks, sortedTopics, topicStatusLabel } from "./planProgress.js";
+import { catchUpLines, needsCatchUp, weakMessage, classroomRequest, progressFacts, progressMessage, resourceLinks, sortedTopics, topicStatusLabel } from "./planProgress.js";
 import { readPlanInfo } from "./studyPlanView.js";
 
 const p = { overall: { percent: 40 }, days: { studyDays: 20, completedDays: 8, remainingDays: 12, missedDays: 0 }, topicTotals: { done: 2, partial: 1, notStarted: 3 }, topics: [{ id: "a", status: "DONE" }, { id: "b", status: "NOT_STARTED" }, { id: "c", status: "IN_PROGRESS", behind: true }], behindTopicIds: [] };
@@ -42,4 +42,18 @@ test("plan info prefers meta, falls back to the first entry", () => {
   assert.equal(readPlanInfo({ meta: { version: 1, a: 1 }, entries: [{ planInfo: { version: 1, a: 2 } }] }).a, 1);
   assert.equal(readPlanInfo({ meta: null, entries: [{ planInfo: { version: 1, a: 2 } }] }).a, 2);
   assert.equal(readPlanInfo({ entries: [{}] }), null);
+});
+
+test("catch-up is offered only when something is behind", () => {
+  assert.equal(needsCatchUp({ behindTopicIds: [], days: { missedDays: 0 } }), false);
+  assert.equal(needsCatchUp({ behindTopicIds: ["a"], days: { missedDays: 0 } }), true);
+  assert.equal(needsCatchUp({ behindTopicIds: [], days: { missedDays: 2 } }), true);
+  assert.equal(needsCatchUp(null), false);
+});
+test("weak topics and preview lines are plain", () => {
+  assert.equal(weakMessage({ weakTopics: [] }), null);
+  assert.match(weakMessage({ weakTopics: [{ title: "Beta", percent: 20 }] }), /Beta \(20%\)\. Go over it again/);
+  const lines = catchUpLines({ applied: false, topics: ["A"], days: [{ type: "LEARN", topics: ["A"] }, { type: "EXAM", topics: [] }], notCovered: ["Z"], warnings: ["w"], note: "n" });
+  assert.deepEqual(lines, ["1 topic left to cover over 2 days (1 learning and practice day).", "There is not enough time for: Z.", "w", "n"]);
+  assert.deepEqual(catchUpLines({ applied: true }), []);
 });

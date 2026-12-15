@@ -37,7 +37,8 @@ function clamp(value, min = 0, max = 100) {
 }
 
 function getEntries(plan) {
-  return Array.isArray(plan?.entries) ? plan.entries : [];
+  // Days moved by a catch-up are kept on the server but no longer part of the plan.
+  return Array.isArray(plan?.entries) ? plan.entries.filter((e) => !e?.superseded) : [];
 }
 
 function isTaskDone(plan, day, taskIndex) {
@@ -1262,7 +1263,7 @@ function StudyPlan() {
 
                 <PlanInfoPanel info={readPlanInfo(plan)} />
 
-                {readPlanInfo(plan) && <PlanProgress plan={plan} />}
+                {readPlanInfo(plan) && <PlanProgress plan={plan} onChanged={loadCurrent} />}
 
                 <div className="grid lg:grid-cols-[1.35fr_0.65fr] gap-8 items-start">
                   <TodayCard

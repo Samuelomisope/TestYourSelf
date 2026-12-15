@@ -54,3 +54,26 @@ export function classroomRequest(topic, resources) {
   if (!topic?.title || !materialId) return null;
   return { materialId, session: { topic: String(topic.title).slice(0, 160), title: String(topic.title).slice(0, 160), sourceMode: "LIBRARY" } };
 }
+
+/** Whether to offer a catch-up: something is behind or days were missed. */
+export const needsCatchUp = (p) => Boolean(p && ((p.behindTopicIds || []).length > 0 || (p.days?.missedDays || 0) > 0));
+
+/** Weak topics as one honest line, or null. */
+export function weakMessage(p) {
+  const weak = Array.isArray(p?.weakTopics) ? p.weakTopics : [];
+  if (!weak.length) return null;
+  return `Lesson check-ins went badly on: ${weak.map((w) => `${w.title} (${w.percent}%)`).join("; ")}. Go over ${weak.length === 1 ? "it" : "them"} again.`;
+}
+
+/** What the catch-up preview says, in plain lines. */
+export function catchUpLines(preview) {
+  if (!preview || preview.applied) return [];
+  const lines = [];
+  const days = Array.isArray(preview.days) ? preview.days : [];
+  const study = days.filter((d) => d.topics?.length && (d.type === "LEARN" || d.type === "PRACTICE")).length;
+  lines.push(`${preview.topics?.length ?? 0} topic${preview.topics?.length === 1 ? "" : "s"} left to cover over ${days.length} day${days.length === 1 ? "" : "s"} (${study} learning and practice day${study === 1 ? "" : "s"}).`);
+  if (preview.notCovered?.length) lines.push(`There is not enough time for: ${preview.notCovered.join("; ")}.`);
+  for (const w of preview.warnings || []) lines.push(String(w));
+  if (preview.note) lines.push(preview.note);
+  return lines;
+}
