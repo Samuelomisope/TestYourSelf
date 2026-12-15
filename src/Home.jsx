@@ -5,6 +5,7 @@ import { useAuth } from "./useAuth";
 import { auth, db } from "./firebase";
 import HomeStudyBar from "./library/HomeStudyBar";
 import { daysToExam, examLabel } from "./library/continueView.js";
+import { countdownView } from "./studyplan/examCountdown.js";
 import { apiGet, updateMe, getUniversityByName } from "./api";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import NotificationPanel from "./NotificationPanel";
@@ -133,6 +134,26 @@ function computePlanProgress(plan) {
   return Math.round((completedCount / totalTasks) * 100);
 }
 
+const COUNTDOWN_TONE = {
+  calm: "border-violet-500/25 bg-violet-500/[0.06] text-violet-300",
+  soon: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+  urgent: "border-red-500/35 bg-red-500/10 text-red-300",
+  today: "border-red-500/45 bg-red-500/15 text-red-200",
+  passed: "border-ink/10 bg-ink/5 text-ink/60",
+};
+
+/** The exam countdown: the number of days left to the exam in the active study plan, large, at the top of the plan area. */
+function ExamCountdown({ plan }) {
+  const view = countdownView(plan);
+  if (!view) return null;
+  return (
+    <Link to="/study-plan" aria-label={`${view.big === "Today" || view.big === "Done" ? view.big : `${view.big} ${view.label}`}. ${view.detail}`} className={`mb-3 flex items-center gap-4 rounded-2xl border px-5 py-4 transition hover:brightness-110 ${COUNTDOWN_TONE[view.tone]}`}>
+      <span aria-hidden className="text-4xl font-black leading-none tabular-nums">{view.big}</span>
+      <span className="min-w-0"><span className="block text-sm font-semibold text-ink">{view.label}</span><span className="block text-xs text-ink/60">{view.detail}</span></span>
+    </Link>
+  );
+}
+
 function TodayStudyCard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -157,14 +178,19 @@ function TodayStudyCard() {
 
   if (!data.todayEntry) {
     return (
+      <>
+      <ExamCountdown plan={data.plan} />
       <Card>
         <p className="text-xs font-semibold text-violet-400 tracking-widest uppercase mb-2">Study Plan</p>
         <p className="text-sm text-ink/50">Your plan for "{data.plan.subject}" has ended. Time to make a new one.</p>
       </Card>
+      </>
     );
   }
 
    return (
+    <>
+    <ExamCountdown plan={data.plan} />
     <div className="bg-white/[0.03] border border-violet-500/20 rounded-2xl p-5">
       <div className="flex items-center justify-between mb-2">
         <p className="text-xs font-semibold text-violet-400 tracking-widest uppercase">
@@ -190,6 +216,7 @@ function TodayStudyCard() {
         ))}
       </ul>
     </div>
+    </>
   );
 }
 

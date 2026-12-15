@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "./Navbar";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPostForm, apiPut } from "./api";
 import Dialog from "./classroom/Dialog";
+import { ignoresMaterials, IGNORED_MATERIALS_MESSAGE } from "./classroom/sourceNotice.js";
 import LessonView from "./classroom/LessonView";
 import StepVideos from "./classroom/StepVideos";
 import ClassroomLayout from "./classroom/ClassroomLayout";
@@ -22,6 +23,7 @@ import SetupWizard from "./classroom/SetupWizard";
 import { buildBoard, readEvents } from "./classroom/lessonEvents";
 import { pageEventAt, resumePosition } from "./classroom/syncPosition";
 import CheckIn from "./classroom/CheckIn";
+import FinalAssessment from "./classroom/FinalAssessment";
 import ResumeNudge from "./classroom/ResumeNudge";
 import { offerResume, readMark, shouldSave, writeMark } from "./classroom/resumeSync";
 import useLessonVoice from "./classroom/useLessonVoice";
@@ -320,6 +322,14 @@ function ClassroomInner({ sessionId }) {
     if (await sendTurn(question, "ASK", askAbout)) { setQuestion(""); setAskAbout(null); }
   }
 
+  // The server switches a general-knowledge lesson to the student's notes when a document is ready (before a plan exists). Pick that up without a reload.
+  async function refreshSource() {
+    try {
+      const current = await apiGet(`/classroom/sessions/${sessionId}`);
+      if (alive.current && current?.sourceMode) setSession((prev) => (prev ? { ...prev, sourceMode: current.sourceMode } : prev));
+    } catch { /* the next load shows the right value */ }
+  }
+
   async function uploadDocument(e) {
     const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
     setBusy(true); setError("");
@@ -327,6 +337,7 @@ function ClassroomInner({ sessionId }) {
       const data = new FormData(); data.append("file", file);
       await apiPostForm(`/classroom/sessions/${sessionId}/documents`, data);
       await refreshDocuments();
+      await refreshSource();
     } catch (err) { setError(describeError(err, "Could not process this document.")); }
     finally { setBusy(false); }
   }
@@ -336,6 +347,7 @@ function ClassroomInner({ sessionId }) {
     try {
       await apiPost(`/classroom/sessions/${sessionId}/materials`, { materialId });
       await refreshDocuments();
+      await refreshSource();
     } catch (err) { setError(describeError(err, "Could not link this material.")); }
     finally { setBusy(false); }
   }
@@ -569,6 +581,11 @@ function ClassroomInner({ sessionId }) {
                 <CheckIn key={checkStep} rememberNote={premiumKnown && premium} sessionId={sessionId} stepIndex={checkStep} stepTitle={outline[checkStep]?.title} onScore={(celebrate) => { setCelebrating(celebrate); loadChecks(); }} onClose={() => setCheckStep(null)} />
               )}
   </>;
+  const finalEl = <>
+              {isClassroom && hasPlan && started && atLastStep && (
+                <FinalAssessment key={sessionId} sessionId={sessionId} onRevise={(name) => { setQuestion(`Please go over “${name}” with me again.`); questionInput.current?.focus(); }} />
+              )}
+  </>;
   const processingEl = <>
               {processingDocs > 0 && (
                 <p role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">
@@ -606,6 +623,7 @@ function ClassroomInner({ sessionId }) {
   const materialsEl = <>
             <section className={card}>
               <h2 className="font-bold">Class materials</h2>
+              {ignoresMaterials({ sourceMode: session?.sourceMode, hasPlan, documents }) && <p role="status" className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-800 dark:text-amber-300">{IGNORED_MATERIALS_MESSAGE}</p>}
               <label className="mt-3 block cursor-pointer rounded-xl border border-dashed border-violet-500/30 p-4 text-center text-sm text-violet-700 transition hover:bg-violet-500/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violet-500 dark:text-violet-300">
                 Upload PDF, DOCX, TXT, or image
                 <input type="file" accept="application/pdf,.pdf,.docx,.txt,image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={uploadDocument} />
@@ -702,7 +720,7 @@ function ClassroomInner({ sessionId }) {
       percent={Math.round((Math.min(current + (started ? 1 : 0), outline.length) / outline.length) * 100)}
       statusLabel="Live" headerExtra={<ClassroomCalculator />} onExit={() => navigate("/classroom")} startOnBoard={hasBoard}
       lecturer={<>{lecturerEl}{checkStep === null && <PremiumPreview premium={premium} premiumKnown={premiumKnown} sessionId={session?.id} lessonDone={started && current + 1 >= outline.length} />}{voiceBarEl}</>} resume={resumeEl} boardNav={<PageNav pages={boardPages} index={pageIndex} onChange={(index) => setPageChoice({ count: boardPages.length, index })} />}
-      board={boardEl} transcript={<>{listEl}{videosEl}{checkInEl}{processingEl}</>}
+      board={boardEl} transcript={<>{listEl}{videosEl}{checkInEl}{finalEl}{processingEl}</>}
       chips={chipsEl} actions={actionsEl} dock={<>{askAboutEl}{formEl}</>} outline={outlineEl} materials={<>{materialsEl}{linkEl}</>}
     />
   ) : null;
@@ -786,6 +804,7 @@ function ClassroomInner({ sessionId }) {
               {actionsEl}
               {videosEl}
               {checkInEl}
+              {finalEl}
               {processingEl}
               {askAboutEl}
               {formEl}

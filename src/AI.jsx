@@ -36,6 +36,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { apiGet, apiPost, trackEvent } from "./api";
 import Button from "./ui/Button";
+import StudyPlanWizard from "./studyplan/StudyPlanWizard";
 import "katex/dist/katex.min.css";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -1935,7 +1936,7 @@ function ExplainTab() {
 }
 // ------Study-Plan -----//
 
-function StudyPlanTab() {
+function QuickStudyPlan() {
   const [subject, setSubject] = useState("");
   const [examDate, setExamDate] = useState("");
   const [daysAvailable, setDaysAvailable] = useState("7");
@@ -2098,6 +2099,41 @@ function StudyPlanTab() {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function StudyPlanTab() {
+  const [premium, setPremium] = useState(null); // null while checking
+  const [kind, setKind] = useState("exam");
+  useEffect(() => {
+    let cancelled = false;
+    apiGet("/billing/status").then((b) => { if (!cancelled) setPremium(b?.isPremium === true); }).catch(() => { if (!cancelled) setPremium(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (premium === null) return <Spinner label="Loading…" />;
+  if (!premium) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-violet-500/25 bg-violet-500/[0.07] p-4 text-sm text-ink/70">
+          <p className="font-semibold text-ink">Want a plan built from your whole course material?</p>
+          <p className="mt-1">The full exam plan reads your notes, lists every topic, and schedules learning, practice, weekly recaps and final preparation up to your exam date. It is a Premium feature. The quick plan below is free.</p>
+          <Link to="/premium" className="mt-2 inline-block text-sm font-semibold text-violet-500 hover:text-violet-400">See Premium</Link>
+        </div>
+        <QuickStudyPlan />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <div role="radiogroup" aria-label="Kind of study plan" className="flex gap-2">
+        {[["exam", "Full exam plan"], ["quick", "Quick plan"]].map(([id, name]) => (
+          <button key={id} type="button" role="radio" aria-checked={kind === id} onClick={() => setKind(id)}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${kind === id ? "border-violet-500 bg-violet-600 text-white" : "border-ink/10 bg-ink/5 text-ink/60 hover:border-violet-500/40"}`}>{name}</button>
+        ))}
+      </div>
+      {kind === "exam" ? <StudyPlanWizard /> : <QuickStudyPlan />}
     </div>
   );
 }

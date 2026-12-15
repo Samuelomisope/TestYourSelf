@@ -1,3 +1,6 @@
+import { dayTypeLabel, emptyDayText, plainDayNote, readPlanInfo } from "./studyplan/studyPlanView";
+import PlanInfoPanel from "./studyplan/PlanInfoPanel";
+import PlanProgress from "./studyplan/PlanProgress";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiGet, apiPatch } from "./api";
@@ -34,7 +37,8 @@ function clamp(value, min = 0, max = 100) {
 }
 
 function getEntries(plan) {
-  return Array.isArray(plan?.entries) ? plan.entries : [];
+  // Days moved by a catch-up are kept on the server but no longer part of the plan.
+  return Array.isArray(plan?.entries) ? plan.entries.filter((e) => !e?.superseded) : [];
 }
 
 function isTaskDone(plan, day, taskIndex) {
@@ -583,6 +587,7 @@ function SelectedDay({ plan, entry, currentDay, onToggle, togglingKey }) {
             Day {entry.day}
           </p>
           <h3 className="text-lg font-bold text-ink mt-1">{entry.focus || "Study session"}</h3>
+          {dayTypeLabel(entry.type) && <p className="mt-1 text-xs text-ink/50">{dayTypeLabel(entry.type)}{entry.minutes ? ` · ${Math.round((entry.minutes / 60) * 10) / 10} h` : ""}</p>}
         </div>
         <span className="text-xs font-bold text-ink/30">
           {status.completed}/{status.total}
@@ -608,9 +613,11 @@ function SelectedDay({ plan, entry, currentDay, onToggle, togglingKey }) {
             />
           ))
         ) : (
-          <p className="text-sm text-ink/35">No specific tasks for this day.</p>
+          <p className="text-sm text-ink/35">{emptyDayText(entry)}</p>
         )}
       </div>
+      {entry.outcome && <p className="mt-4 rounded-xl bg-violet-500/10 px-3 py-2 text-sm text-ink/75">{entry.outcome}</p>}
+      {plainDayNote(entry) && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{plainDayNote(entry)}</p>}
     </div>
   );
 }
@@ -1253,6 +1260,10 @@ function StudyPlan() {
                   stats={stats}
                   todayEntry={todayEntry}
                 />
+
+                <PlanInfoPanel info={readPlanInfo(plan)} />
+
+                {readPlanInfo(plan) && <PlanProgress plan={plan} onChanged={loadCurrent} />}
 
                 <div className="grid lg:grid-cols-[1.35fr_0.65fr] gap-8 items-start">
                   <TodayCard
