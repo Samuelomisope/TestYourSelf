@@ -30,6 +30,7 @@ test("links only when the thing exists", () => {
   const ok = resourceLinks({ material: null, pastQuestions: { available: true, count: 4, course: "MNE 301" }, flashcards: { available: true, count: 12 } });
   assert.deepEqual(ok.map((l) => l.key), ["practice", "flashcards"]);
   assert.deepEqual(ok[0].state, { filter: "MNE 301" });
+  assert.deepEqual(resourceLinks({ pastQuestions: { available: true, count: 1, course: "X" } }, "p1")[0].state, { filter: "X", planId: "p1" });
   assert.deepEqual(resourceLinks(null), []);
 });
 test("classroom request needs a library material", () => {
