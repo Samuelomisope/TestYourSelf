@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
-import { classroomRequest, progressFacts, progressMessage, resourceLinks, sortedTopics, topicStatusLabel } from "./planProgress";
+import { catchUpLines, classroomRequest, needsCatchUp, weakMessage, progressFacts, progressMessage, resourceLinks, sortedTopics, topicStatusLabel } from "./planProgress";
 
 const TONE = { DONE: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300", IN_PROGRESS: "bg-violet-500/15 text-violet-800 dark:text-violet-300", NOT_STARTED: "bg-ink/10 text-ink/60" };
 
 /** Progress and study links for a full exam plan. Quiet when the server has nothing to show; never invents a link. */
-export default function PlanProgress({ plan }) {
+export default function PlanProgress({ plan, onChanged }) {
   const navigate = useNavigate();
   const [progress, setProgress] = useState(null);
   const [resources, setResources] = useState(null);
   const [busyTopic, setBusyTopic] = useState("");
   const [error, setError] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [catching, setCatching] = useState(false);
   const id = plan?.id;
   const tickKey = JSON.stringify(plan?.completedTasks || {});
 
@@ -41,6 +43,22 @@ export default function PlanProgress({ plan }) {
     } finally { setBusyTopic(""); }
   }
 
+  async function previewCatchUp() {
+    setCatching(true); setError("");
+    try { setPreview(await apiPost(`/ai/study-plan/${id}/reschedule`, {})); }
+    catch (e) { setError(e?.message || "Could not plan the catch-up."); }
+    finally { setCatching(false); }
+  }
+  async function confirmCatchUp() {
+    setCatching(true); setError("");
+    try {
+      await apiPost(`/ai/study-plan/${id}/reschedule`, { confirm: true });
+      setPreview(null);
+      onChanged?.();
+    } catch (e) { setError(e?.message || "Could not save the new plan. Nothing was changed."); }
+    finally { setCatching(false); }
+  }
+
   if (!progress?.topics?.length) return null;
   const facts = progressFacts(progress);
   const message = progressMessage(progress);
@@ -56,6 +74,20 @@ export default function PlanProgress({ plan }) {
         <div className="h-full rounded-full bg-violet-500" style={{ width: `${progress.overall.percent}%` }} />
       </div>
       {message && <p className="mt-3 text-sm text-ink/70">{message}</p>}
+      {weakMessage(progress) && <p className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">{weakMessage(progress)}</p>}
+      {needsCatchUp(progress) && !preview && (
+        <button type="button" disabled={catching} onClick={previewCatchUp} className="mt-3 min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50">{catching ? "Planning…" : "Catch up: plan the days that are left"}</button>
+      )}
+      {preview && (
+        <div className="mt-3 rounded-2xl border border-violet-500/30 p-4">
+          <p className="text-sm font-semibold text-ink">New plan for the days left</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink/70">{catchUpLines(preview).map((l, i) => <li key={i}>{l}</li>)}</ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={catching} onClick={confirmCatchUp} className="min-h-11 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50">{catching ? "Saving…" : "Use this plan"}</button>
+            <button type="button" disabled={catching} onClick={() => setPreview(null)} className="min-h-11 rounded-xl px-4 text-sm font-semibold text-ink/60 hover:bg-ink/5">Keep my current plan</button>
+          </div>
+        </div>
+      )}
       {links.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2">
           {links.map((l) => l.available
